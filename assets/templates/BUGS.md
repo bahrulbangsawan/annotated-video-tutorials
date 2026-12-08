@@ -1,0 +1,29 @@
+# Bugs found while preparing the tutorials
+
+Every functional or visual bug found in a rehearsal, visual QA, `break-ui`,
+screenshot review or contact sheet. A flow is recorded only when it has no
+open entry. Status values: `open`, `fixing`, `fixed` (needs **Verification**),
+`blocked` (needs **Blocked reason**).
+
+| ID | Flow | Type | Status |
+|---|---|---|---|
+
+<!-- One section per bug, newest last. Keep the bold labels: verify_outputs.py reads them.
+
+## BUG-001 · <short description>
+- **Status:** open
+- **Flow / step:** NN-slug / step N
+- **Route / role / viewport:** /path · role · desktop
+- **Type:** functional | visual (overlap | clipping | off-screen | unclear card | AI slop | other)
+- **Found by:** rehearsal | visual_checks.js | break-ui | screenshot review | contact sheet
+- **Reproduction:** 1. … 2. …
+- **Expected:** …
+- **Actual:** …
+- **Evidence:** .work/evidence/BUG-001.png · console: … · network: …
+- **Skill applied:** …
+- **Root cause:** …
+- **Fix:** … (files: …)
+- **Review verdict:** …
+- **Verification:** …
+- **Blocked reason:** …
+-->

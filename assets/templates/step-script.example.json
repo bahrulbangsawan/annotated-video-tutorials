@@ -1,0 +1,88 @@
+{
+  "flow": "03-add-user",
+  "lang": "en",
+  "viewport": "desktop",
+  "version": "1.0.0",
+  "role": "Workspace admin",
+  "startUrl": "/settings/users",
+  "labels": { "step": "Step {n} of {total}", "audience": "For:", "prepare": "You need:", "next": "Next:" },
+  "opening": {
+    "title": "Add a user to your workspace",
+    "audience": "Workspace admins",
+    "prepare": "The new colleague's full name, work email and role"
+  },
+  "steps": [
+    {
+      "id": "open-form",
+      "target": "[data-testid=add-user-button]",
+      "title": "Open the new user form",
+      "explanation": "Click Add user. The form opens beside the list so you can still see who is already here.",
+      "action": { "type": "click" },
+      "waitFor": { "selector": "[role=dialog]", "state": "visible" }
+    },
+    {
+      "id": "submit-empty",
+      "target": "[role=dialog] button[type=submit]",
+      "title": "Try saving an empty form",
+      "explanation": "Click Save before filling anything in, to see which fields are required.",
+      "action": { "type": "click" },
+      "waitFor": { "text": "Email is required" },
+      "avoid": ["#email-error"]
+    },
+    {
+      "id": "email-required",
+      "target": "#email-error",
+      "title": "Email is required",
+      "explanation": "The form tells you what is missing under each field. Nothing is saved yet.",
+      "action": { "type": "none" }
+    },
+    {
+      "id": "full-name",
+      "target": "#name",
+      "title": "Enter the full name",
+      "explanation": "Type the name as your colleague writes it. It appears on every comment they post.",
+      "action": { "type": "type", "text": "Dewi Lestari" }
+    },
+    {
+      "id": "work-email",
+      "target": "#email",
+      "title": "Enter the work email",
+      "explanation": "The invitation is sent to this address, so use their company email.",
+      "action": { "type": "type", "text": "dewi.lestari@northwind-labs.example" }
+    },
+    {
+      "id": "choose-role",
+      "target": "#role",
+      "title": "Choose the role",
+      "explanation": "Pick Editor. Editors can change content but cannot see billing.",
+      "action": { "type": "select", "value": "Editor" }
+    },
+    {
+      "id": "save",
+      "target": "[role=dialog] button[type=submit]",
+      "title": "Save the new user",
+      "explanation": "Click Save. The invitation goes out right away.",
+      "action": { "type": "click" },
+      "waitFor": { "selector": "[data-testid=toast-success]", "state": "visible" },
+      "avoid": ["[data-testid=toast-success]"]
+    },
+    {
+      "id": "invited",
+      "target": "[data-testid=user-row-dewi-lestari] [data-testid=status-badge]",
+      "title": "The user shows as Invited",
+      "explanation": "The badge changes to Active once Dewi accepts the invitation.",
+      "action": { "type": "none" }
+    }
+  ],
+  "closing": {
+    "title": "Done",
+    "summary": "Dewi Lestari is invited to your workspace as an Editor.",
+    "next": "She gets an email with a link that stays valid for 7 days."
+  },
+  "states": ["Validation error when the email is missing", "Success message after saving", "Invited status badge"],
+  "onError": ["If the email is already in use, the form says so; open that user from the list instead."],
+  "prerequisites": ["Signed in as a workspace admin"],
+  "routes": [
+    { "path": "/settings/users", "screenshot": "screenshots/routes/app/_settings_users--filled--desktop.png" }
+  ]
+}

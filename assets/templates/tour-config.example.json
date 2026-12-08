@@ -1,0 +1,15 @@
+{
+  "theme": {
+    "font": "",
+    "surface": "#ffffff",
+    "text": "#0f172a",
+    "muted": "#475569",
+    "accent": "#0f766e",
+    "dim": "rgba(2, 6, 23, 0.58)",
+    "radius": 14,
+    "spotRadius": 10,
+    "spotPadding": 8
+  },
+  "motion": {},
+  "hide": []
+}

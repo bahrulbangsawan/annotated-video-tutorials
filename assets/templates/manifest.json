@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "",
+  "parameters": {
+    "languages": [],
+    "sound": "off",
+    "ttsProvider": null,
+    "ttsModel": null,
+    "ttsVoice": {},
+    "viewports": ["desktop"],
+    "scope": "all",
+    "keepOldVersions": "no"
+  },
+  "flows": []
+}
