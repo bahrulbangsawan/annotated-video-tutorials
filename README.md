@@ -440,31 +440,32 @@ What one video contains, from start to finish:
 
 ### An example guide
 
-Each guide repeats the video's cards word for word, adds a timestamp and a screenshot to every step, and links the video, the captions and the flow definition:
+Each guide repeats the video's cards word for word, adds a timestamp and a screenshot to every step, and links the video, the captions and the flow definition. The start of [the guide from the growthacker.id run](examples/growthacker.id/tutorials/guides/en/02-compare-growthacker.md):
 
 ```markdown
-# Register a new patient
+# Compare Growthacker with the alternatives
 
-- **Audience:** Front-desk staff
-- **Role:** receptionist
+- **Audience:** Teams choosing how to grow revenue
+- **Role:** Visitor
 - **Flow version:** 1.0.0
 - **Recorded:** 2026-12-09
 
 ## Watch the video
 
-- **Video:** [01-register-patient.mp4](../../videos/en/01-register-patient.mp4)
-- **Captions:** [01-register-patient.vtt](../../captions/en/01-register-patient.vtt)
-- **Duration:** 00:48
+- **Video:** [02-compare-growthacker.mp4](../../videos/en/02-compare-growthacker.mp4)
+- **Captions:** [02-compare-growthacker.vtt](../../captions/en/02-compare-growthacker.vtt)
+- **Duration:** 01:34
+- **Narration:** No (written explanations only)
 
 ## Steps
 
-### 1. Enter the full name
+### 1. Three ways to grow, side by side
 
-`00:08` · Step 1 of 3
+`00:11` · Step 1 of 6
 
-Type the name exactly as it appears on the patient's ID card.
+The table compares an in-house team, an agency and Growthacker, with typical monthly costs.
 
-![Screenshot 1: Enter the full name](../../screenshots/steps/en/01-register-patient/01-name.png)
+![Screenshot 1: Three ways to grow, side by side](../../screenshots/steps/en/02-compare-growthacker/01-options.png)
 ```
 
 ## Step scripts
@@ -527,12 +528,15 @@ A run only counts as done when it prints a `GOAL CHECK` in which every line is P
 | 6 | Every route × state has a video, a timestamp and a screenshot, or a written reason | `verify_outputs.py` |
 | 7 | Neither the production build nor the live production pages contain the tour overlay or a recording mode | `check_prod_build.sh` |
 
-An example of the ffprobe table behind check 4:
+The ffprobe table behind check 4, from the growthacker.id run:
 
 ```
-file                                    size codec  fps     audio  dur(s)  result
-en/01-register-patient.mp4         1920x1080 h264   30/1        0    48.0  PASS
-en/01-register-patient-mobile.mp4    390x844 h264   30/1        0    47.6  PASS
+file                                                            size codec  fps     audio  dur(s)  result
+en/01-estimate-subscription-revenue-mobile.mp4               390x844 h264   30/1        0   101.5  PASS
+en/01-estimate-subscription-revenue.mp4                    1920x1080 h264   30/1        0   100.4  PASS
+en/02-compare-growthacker.mp4                              1920x1080 h264   30/1        0    93.5  PASS
+
+3/3 videos pass
 ```
 
 ## Updating tutorials after the app changes
@@ -661,7 +665,7 @@ annotated-video-tutorials/
 │   ├── tour/tour.js         the recording-only overlay
 │   └── templates/           starting files for OUTPUT_DIR
 ├── examples/growthacker.id/ a real run: videos, guides, captions, plan, bugs, coverage
-└── docs/images/             screenshots and previews used in this README
+└── docs/images/             growthacker.id preview GIFs used in this README
 ```
 
 ## Tested with
