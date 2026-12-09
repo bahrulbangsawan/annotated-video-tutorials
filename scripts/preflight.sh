@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 0 proof: prints the version or status of every required tool so the
+# Stage 1 proof: prints the version or status of every required tool so the
 # transcript carries the evidence (the /goal evaluator reads only the chat).
 # Installs nothing. Exit 0 only when every requirement is present.
 #
@@ -35,7 +35,7 @@ else row "100x" FAIL "missing: npm install -g github:DeadInternetStudios/100x-en
 
 # emilkowalski/skills
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-NEEDED="emil-design-eng animate choreograph review-animations animation-performance break-ui mobile-native apple-design ask-emil learn-taste"
+NEEDED="emil-design-eng animate choreograph review-animations animation-performance break-ui mobile-native apple-design ask-emil learn-taste remove-animations improve-animations find-animation-opportunities fix-layout-shift interrupt-ui"
 MISSING=""
 for s in $NEEDED; do
   found=""
@@ -45,6 +45,19 @@ for s in $NEEDED; do
   [ -n "$found" ] && row "skill $s" PASS "$found" || { row "skill $s" FAIL "not found"; MISSING="$MISSING $s"; }
 done
 [ -n "$MISSING" ] && echo "   install: npx skills@latest add emilkowalski/skills (all skills, current agent), then restart the session"
+
+# Impeccable (AI-slop detector + design skills) and the agent-browser skill
+IMP=""
+for d in ./.claude/skills "$CFG/skills" ./.agents/skills "$HOME/.agents/skills"; do
+  [ -f "$d/impeccable/SKILL.md" ] && IMP="$d/impeccable" && break
+done
+[ -n "$IMP" ] && row "skill impeccable" PASS "$IMP" || row "skill impeccable" FAIL "not found: npx impeccable install (or npx skills add pbakaus/impeccable), then /impeccable init"
+if npx -y impeccable --help >/dev/null 2>&1; then row "impeccable CLI" PASS "npx impeccable detect available"; else row "impeccable CLI" FAIL "npx impeccable failed"; fi
+AB=""
+for d in ./.claude/skills "$CFG/skills" ./.agents/skills "$HOME/.agents/skills"; do
+  [ -f "$d/agent-browser/SKILL.md" ] && AB="$d/agent-browser" && break
+done
+[ -n "$AB" ] && row "skill agent-browser" PASS "$AB" || row "skill agent-browser" FAIL "not found: npx skills add vercel-labs/agent-browser"
 
 # agent-browser + its browser
 if command -v agent-browser >/dev/null; then

@@ -119,7 +119,7 @@ def cmd_mux(a):
     with tempfile.TemporaryDirectory() as tmp:
         tmp_out = Path(tmp) / out.name
         run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), *inputs, "-filter_complex", ";".join(filters),
-             "-map", "0:v:0", "-map", "[nar]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+             "-map", "0:v:0", "-map", "[nar]", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
              "-movflags", "+faststart", str(tmp_out)])
         shutil.move(tmp_out, out)
     # Verification
@@ -140,8 +140,57 @@ def cmd_mux(a):
         audible = mean > -40
         ok &= audible
         print(f"clip {clip.name} at {c['start']:7.2f}s  mean {mean:6.1f} dB  {'audible' if audible else 'SILENT'}")
+    ok &= sync_report(out, cs, clips, a.sync_out)
     print("MUX OK" if ok else "MUX FAILED")
     sys.exit(0 if ok else 1)
+
+
+def onsets(p):
+    """Speech onsets (s) in the muxed narration, from ffmpeg silencedetect."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(p), "-map", "0:a:0", "-af",
+                          "silencedetect=noise=-45dB:d=0.25", "-f", "null", "-"], capture_output=True, text=True).stderr
+    first = [0.0] if not re.search(r"silence_start: 0(\.0+)?\b", err) else []
+    return first + [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
+
+
+def sync_report(out, cs, clips, sync_out=None):
+    """Second-by-second proof that narration follows the spotlight.
+
+    For each card: the voice must start within 0.20 s of the card appearing,
+    finish before the step's action starts (so the viewer hears the
+    instruction before seeing it done) and before the next card appears.
+    """
+    ons = onsets(out)
+    rows, ok = [], True
+    print(f"{'card':<10} {'card on':>8} {'voice on':>9} {'drift':>6} {'voice off':>10} {'action':>7} {'next card':>10}  sync")
+    for i, (c, clip) in enumerate(zip(cs, clips)):
+        near = [o for o in ons if c["start"] - 0.3 <= o <= c["start"] + 0.6]
+        von = min(near, key=lambda o: abs(o - c["start"])) if near else None
+        voff = c["start"] + dur(clip)
+        action = c.get("actionAt")
+        nxt = cs[i + 1]["start"] if i + 1 < len(cs) else None
+        probs = []
+        if von is None:
+            probs.append("no voice onset")
+        elif abs(von - c["start"]) > 0.20:
+            probs.append(f"drift {von - c['start']:+.2f}s")
+        if action is not None and voff > action + 0.05:
+            probs.append("voice still talking when the action starts")
+        if nxt is not None and voff > nxt:
+            probs.append("voice runs into the next card")
+        ok &= not probs
+        row = {"card": c.get("id", c["n"]), "card_on": c["start"], "voice_on": von, "voice_off": round(voff, 3),
+               "action": action, "next_card": nxt, "ok": not probs, "problems": probs}
+        rows.append(row)
+        f = lambda v: f"{v:.2f}" if isinstance(v, (int, float)) else "-"  # noqa: E731
+        drift = f"{von - c['start']:+.2f}" if von is not None else "-"
+        print(f"{str(row['card'])[:10]:<10} {f(c['start']):>8} {f(von):>9} {drift:>6} {f(voff):>10} {f(action):>7} {f(nxt):>10}  "
+              + ("OK" if not probs else "FAIL " + "; ".join(probs)))
+    if sync_out:
+        Path(sync_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(sync_out).write_text(json.dumps(rows, indent=1))
+    print("SYNC OK" if ok else "SYNC FAILED")
+    return ok
 
 
 def main():
@@ -153,6 +202,7 @@ def main():
     p = sub.add_parser("mux")
     for k in ("--script", "--timings", "--audio-dir", "--silent", "--out"):
         p.add_argument(k, required=True)
+    p.add_argument("--sync-out", help="write the per-card sync table as JSON (evidence)")
     a = ap.parse_args()
     (cmd_prep if a.cmd == "prep" else cmd_mux)(a)
 

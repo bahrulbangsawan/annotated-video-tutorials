@@ -1,0 +1,107 @@
+{
+  "flow": "02-compare-growthacker",
+  "lang": "en",
+  "viewport": "desktop",
+  "version": "1.0.0",
+  "role": "Visitor",
+  "startUrl": "/",
+  "labels": {
+    "step": "Step {n} of {total}",
+    "audience": "For:",
+    "prepare": "You need:",
+    "next": "Next:"
+  },
+  "opening": {
+    "title": "Compare Growthacker with the alternatives",
+    "audience": "Teams choosing how to grow revenue",
+    "prepare": "Nothing, just a few minutes"
+  },
+  "steps": [
+    {
+      "id": "options",
+      "target": "#comparison thead",
+      "title": "Three ways to grow, side by side",
+      "explanation": "The table compares an in-house team, an agency and Growthacker, with typical monthly costs.",
+      "action": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "growthacker-column",
+      "target": "#comparison thead th:last-child",
+      "title": "Growthacker costs nothing upfront",
+      "explanation": "Instead of a salary or a fixed retainer, you pay only when results come in.",
+      "action": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "open-info",
+      "target": "#comparison button[aria-label=\"About Performance-based pay\"]",
+      "title": "Open a feature explanation",
+      "explanation": "Click the info icon next to any feature to see what it means.",
+      "action": {
+        "type": "click"
+      },
+      "waitFor": {
+        "selector": "[data-radix-popper-content-wrapper]",
+        "state": "visible"
+      },
+      "avoid": [
+        "[data-radix-popper-content-wrapper]"
+      ]
+    },
+    {
+      "id": "info-popover",
+      "target": "[data-radix-popper-content-wrapper] > *",
+      "title": "Read what the feature means",
+      "explanation": "Performance-based pay: no results, no payment. A click anywhere else closes it.",
+      "action": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "expand-all",
+      "target": "#comparison button[class*=\"decoration-primary-text\"]",
+      "title": "Show every category",
+      "explanation": "Click Expand all categories to open all seven groups of features at once.",
+      "action": {
+        "type": "click"
+      },
+      "waitFor": {
+        "selector": "#cmp-leads-generation-meta-ads",
+        "state": "visible"
+      }
+    },
+    {
+      "id": "ads-rows",
+      "target": "#cmp-leads-generation-meta-ads",
+      "title": "Compare any feature you need",
+      "explanation": "Each row shows who covers it. Meta Ads, for example, is included with Growthacker.",
+      "action": {
+        "type": "none"
+      }
+    }
+  ],
+  "closing": {
+    "title": "Done",
+    "summary": "You compared Growthacker with an in-house team and an agency.",
+    "next": "Read the FAQs or book a free discovery call."
+  },
+  "states": [
+    "Feature explanation popover",
+    "All categories expanded"
+  ],
+  "onError": [
+    "If a category stays closed, click its row header to open it on its own."
+  ],
+  "routes": [
+    {
+      "path": "/",
+      "screenshot": "screenshots/routes/app/_--filled--desktop.png"
+    }
+  ],
+  "prerequisites": [
+    "Nothing: the comparison is on the public home page"
+  ]
+}

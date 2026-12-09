@@ -27,7 +27,7 @@ npm install -g github:DeadInternetStudios/100x-engineer-skill
   ask the human to restart the session and resend.
 - If `/100x-setup` has never been run on this machine, stop and ask the human
   to run it: it asks them questions only they can answer.
-- Before Phase 1, read the installed 100x skill files and its `docs/cli.md`
+- Before discovery (Stage 1, step 6), read the installed 100x skill files and its `docs/cli.md`
   (find them with `npm root -g` → `100x-engineer-skill/` and the installed
   skill folders). Follow its workflow as written; this skill only says what
   work goes into each 100x phase. Do not invent 100x commands: use the ones
@@ -44,10 +44,10 @@ npm install -g github:DeadInternetStudios/100x-engineer-skill
 
 | 100x phase | Work |
 |---|---|
-| Plan | Phase 0 and 1: parameters, preflight, route scan, flow definitions, coverage matrix, step scripts |
+| Plan | Stage 1 setup (installs, parameters, apps up, design system, discovery, PLAN.md, flows, coverage, draft scripts) and the Stage 2 approval gate |
 | Core | The riskiest part first: tour overlay, recording mode, one throwaway take carried end to end (record, probe, contact sheet, captions, guide, audio mux if `SOUND=on`) |
-| Build | Phase 2 and 3: data, rehearsals, bug fixes, all takes |
-| Polish | Both bug gates, contact-sheet reviews, Phase 4 route screenshots, with the emilkowalski skills |
+| Build | Stage 3 data, rehearsals and bug fixes; Stage 5 takes |
+| Polish | Stage 3-4 design review rounds (impeccable, emilkowalski skills, wording), contact-sheet reviews, Stage 6 route screenshots |
 | Test | Every ffprobe, hash, count and word-for-word check, plus the project's own tests, lint and type checks after each fix |
 | Review | Second-model review of every code change (bug fixes, recording-mode wiring) and of contact sheets and screenshots |
 | Finish | `100x finish` exits 0 against the saved evidence |
@@ -69,6 +69,10 @@ invocable, stop and tell the human to restart the session and resend.
 
 Read each skill's own instructions before you use it. Required uses:
 
+Install all of them (the motion chain and review skills below are part of the
+same repo). Each can also be added alone:
+`npx skills@latest add emilkowalski/skills --skill <name>`.
+
 | Skill | When it must be used | Typical evidence |
 |---|---|---|
 | `emil-design-eng` | Design and motion rules for the tour overlay, and for every UI fix | overlay tokens + motion decisions; each fix's review |
@@ -79,6 +83,13 @@ Read each skill's own instructions before you use it. Required uses:
 | `mobile-native` | Every mobile-viewport finding when `VIEWPORTS` includes `mobile` | BUGS.md entries citing it |
 | `apple-design` | Reference when fixing layout, hierarchy and AI-slop findings | BUGS.md entries citing it |
 | `ask-emil` | Whenever it is unclear which skill fits a finding | SKILLS_USED row |
+| `remove-animations` | Stage 3 motion chain, step 1: remove motion that does not help | removals applied |
+| `improve-animations` | Stage 3 motion chain, step 2: survey remaining motion, write and execute plans | plans + executed changes |
+| `find-animation-opportunities` | Stage 3 motion chain, step 3: propose motion with exact values; the human picks which to build | proposals + the human's pick |
+| `animate` | Stage 3 motion chain, step 5: build only the picked proposals (also used for the overlay) | built proposals |
+| `animation-performance` | Stage 3 motion chain, step 6, and whenever a take drops frames | before/after per cause |
+| `fix-layout-shift` | Stage 3 on every route at both viewports, cold cache, slow network, and through the flows | shifts found and fixed |
+| `interrupt-ui` | Stage 3 on every animated element the flows touch | interruptions fixed |
 | `learn-taste` | Once at the end, to save the run's design corrections to `DESIGN.md` | DESIGN.md diff |
 
 If a skill has no natural trigger in this project (for example no stutter was
@@ -90,7 +101,27 @@ invocation that did not happen.
 Scope limit: these skills fix defects and shape the overlay. Do not add new
 animations to the app or redesign screens that have no finding in `BUGS.md`.
 
-## 3. `/goal`
+## 3. impeccable (AI-slop detector and design system)
+
+```bash
+npx impeccable install            # in the project folder; or: npx skills add pbakaus/impeccable
+npx impeccable --help             # CLI works
+```
+
+Then in the agent: `/impeccable init` (Stage 1, only when the project has no
+`DESIGN.md`: document the existing design system from the code; do not
+redesign). Used in Stage 3-4: `npx impeccable detect [--json] [--viewport 390x844] <src-dir|url>`
+and `/impeccable critique` or `/impeccable audit`. Leave its optional hooks,
+login and telemetry alone unless the human asks.
+
+## 4. agent-browser skill
+
+```bash
+npx skills add vercel-labs/agent-browser
+agent-browser skills get core      # load the core instructions in the session
+```
+
+## 5. `/goal`
 
 - Built into Claude Code 2.1.139+; only the human can type it. Check
   `claude --version`.
@@ -102,19 +133,20 @@ animations to the app or redesign screens that have no finding in `BUGS.md`.
 
 | Tool | Check | Install |
 |---|---|---|
-| agent-browser + Chrome | `agent-browser --version`, `agent-browser doctor` (launch test must pass) | `npm install -g agent-browser && agent-browser install` |
+| agent-browser + Chrome | `agent-browser --version`, `agent-browser doctor` (launch test must pass) | `npm install -g agent-browser && agent-browser install` (Linux: `agent-browser install --with-deps`) |
 | ffmpeg/ffprobe with libx264 | `ffmpeg -version`, `ffmpeg -encoders \| grep libx264` | `brew install ffmpeg` / `apt install ffmpeg` |
 | python3 | `python3 --version` | system package manager |
 | project dependencies | the project's documented install | the project's documented install |
-| TTS (SOUND=on) | key present in env (never print it) | provider SDK only if you choose to use it; plain HTTPS works |
+| TTS (SOUND=on) | key present in env (never print it) | the human sets the key; provider SDK only if you choose to use it, plain HTTPS works |
+| resource guard, app checker | `python3 $AVT/scripts/resource_guard.py status`, `check_apps.py --help` | bundled (standard library only) |
 
 ## SKILLS_USED.md
 
-Start it in Phase 0 from `assets/templates/SKILLS_USED.md`. One row per
+Start it in Stage 1 from `assets/templates/SKILLS_USED.md`. One row per
 invocation, appended as it happens, never reconstructed at the end:
 
 ```
-| # | Skill or command | Version / commit | Phase | Flow | Used for | Outcome |
+| # | Skill or command | Version / commit | Stage | Flow | Used for | Outcome |
 |---|---|---|---|---|---|---|
 | 1 | 100x doctor | 1.4.2 | Plan | — | preflight | pass |
 | 7 | review-animations | a1b2c3d | Core | — | overlay motion gate | 3 findings, all fixed, re-review clean |
@@ -122,4 +154,4 @@ invocation, appended as it happens, never reconstructed at the end:
 
 Get versions/commits from the installed package (`npm ls -g`, the skill
 folder's git commit, or its frontmatter version). End the file with a summary
-table by skill × phase; GOAL CHECK line 2 prints it.
+table by skill × stage; GOAL CHECK line 2 prints it.

@@ -1,6 +1,7 @@
-# Phase 1: discovery, flows, coverage and step scripts
+# Stage 1: discovery, flows, plan, coverage and step scripts
 
 ## Contents
+0. The plan document (PLAN.md)
 1. Discover routes, roles and states
 2. Group into flows
 3. Flow definition files
@@ -9,6 +10,34 @@
 6. Step scripts: writing the cards
 7. Selectors that survive
 8. Localisation
+
+## 0. The plan document (PLAN.md)
+
+Everything this file describes ends up in `OUTPUT_DIR/PLAN.md`
+(template: `assets/templates/PLAN.md`), which the human approves in Stage 2
+before any screenshot round or recording. Write it for a person who has not
+read the code: what will be recorded, how many videos, how long, as which
+role, with which data, and what you decided on their behalf.
+
+- **Counts first.** Flows, videos (flows × languages × viewports), total
+  estimated length from `validate_scripts.py`. The human budgets time from
+  these numbers.
+- **Every flow step by step**, with each card's title and explanation as it
+  will appear. Reviewing words here is far cheaper than after recording.
+- **No open questions.** Every unknown gets a decision, a reason and the
+  phrase that changes it, in "Decisions I made". Examples: which roles get
+  their own videos, whether mobile is included, which states get a separate
+  flow, which voice, what data to seed, which dev surface is hidden how.
+- **Production only:** "Production writes and cleanup": every record each
+  flow creates, edits or deletes, its fictional data and its cleanup.
+- **Revisions:** each new version lists what changed and which feedback it
+  answers in "Changes since the last version", and is re-checked as a whole by
+  a fresh reviewer subagent before it goes back to the human. Flow
+  definitions, scripts and COVERAGE.md are updated to match the plan before
+  asking again.
+
+Use parallel discovery subagents per front end or package
+(`parallel-work.md`); you merge their lists into the plan.
 
 ## 1. Discover routes, roles and states
 
@@ -80,8 +109,8 @@ that exists. Columns (keep these exact names; `verify_outputs.py` reads them):
 `App | Route | State | Role | Flow | Video | Timestamp | Route screenshot | Reason`
 
 - `Flow` links `flows/NN-slug.md`; `Video` links the video where the state
-  appears; `Timestamp` is `mm:ss` (filled in Phase 5 from timings);
-  `Route screenshot` links the Phase 4 PNG.
+  appears; `Timestamp` is `mm:ss` (filled in Stage 6 from timings);
+  `Route screenshot` links the Stage 6 route PNG.
 - `Reason` is only for rows that genuinely cannot have a video or screenshot,
   in a full sentence ("`/admin/billing` `server-error`: the payment provider
   sandbox cannot be made to fail locally without changing auth code").

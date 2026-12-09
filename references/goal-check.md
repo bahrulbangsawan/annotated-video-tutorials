@@ -1,17 +1,18 @@
 # PROGRESS, GOAL CHECK and the final report
 
-## PROGRESS block (end of every 100x phase)
+## PROGRESS block (end of every stage)
 
 ```
-PROGRESS — <100x phase> complete
-Done:      <what this phase finished, one line each>
-Remaining: <phases and flows left>
+PROGRESS — Stage <n> <name> complete (100x <phase>)
+Done:      <what this stage finished, one line each>
+Remaining: <stages and flows left>
 Counts:    flows <active>/<total> (blocked <b>, retired <r>) · takes accepted <a>/<expected> per language
            step screenshots <n> · route screenshots <n>/<coverage rows> · bugs open <o> / fixed <f> / blocked <b>
-Evidence:  <the command outputs printed in this phase, by name>
+Evidence:  <the command outputs printed in this stage, by name>
+Machine:   <one line from `resource_guard.py status`: state, load/core, RAM free, chrome/ffmpeg count>
 ```
 
-## Phase 6 order
+## Stage 6 order
 
 1. 100x Review over every code change (bug fixes, recording-mode wiring,
    `data-testid` additions), all contact sheets and all screenshots. Fix every
@@ -22,6 +23,9 @@ Evidence:  <the command outputs printed in this phase, by name>
    folder.
 4. `100x finish` (must exit 0).
 5. Print GOAL CHECK, then the final report.
+6. Hand over: list every video in `OUTPUT_DIR/videos/<lang>/` with duration,
+   guide and contact sheet, open the folder, and ask the human to watch and
+   review them. Feedback re-opens only the flows it names.
 
 ## GOAL CHECK
 
@@ -39,10 +43,10 @@ $ 100x doctor; echo "exit=$?"
 $ 100x finish; echo "exit=$?"
 ```
 
-2. PASS|FAIL — every required emilkowalski skill installed and invoked at least once
+2. PASS|FAIL — every required skill (100x, agent-browser, impeccable, every emilkowalski skill) installed and invoked at least once
 ```
-$ bash $AVT/scripts/preflight.sh | grep 'skill '
-$ <print the summary table at the end of SKILLS_USED.md: skill × phase × count>
+$ bash $AVT/scripts/preflight.sh | grep -E 'skill |impeccable|100x'
+$ <print the summary table at the end of SKILLS_USED.md: skill × stage × count>
 ```
 
 3. PASS|FAIL — flows in manifest.json = videos = guides = captions per language; hashes match
@@ -50,9 +54,11 @@ $ <print the summary table at the end of SKILLS_USED.md: skill × phase × count
 $ python3 $AVT/scripts/verify_outputs.py --out-dir <OUTPUT_DIR> --langs <langs>    # counts + hashes sections
 ```
 
-4. PASS|FAIL — ffprobe table: resolution, H.264, 30 fps, audio stream count
+4. PASS|FAIL — ffprobe table: resolution, H.264, 30 fps, audio stream count (SOUND=on: plus SYNC OK per video)
 ```
 $ python3 $AVT/scripts/probe_videos.py --out-dir <OUTPUT_DIR> --sound <off|on>
+$ # SOUND=on: the sync verdict of every video
+$ for f in <OUTPUT_DIR>/.work/sync/*/*.json; do python3 -c "import json,sys;r=json.load(open(sys.argv[1]));print(sys.argv[1], 'SYNC OK' if all(x['ok'] for x in r) else 'SYNC FAILED')" "$f"; done
 ```
 
 5. PASS|FAIL — BUGS.md has zero open entries
@@ -65,10 +71,11 @@ $ python3 $AVT/scripts/verify_outputs.py ...    # bugs section
 $ python3 $AVT/scripts/verify_outputs.py ...    # coverage section
 ```
 
-7. PASS|FAIL — production build output contains no tour helper and no recording mode
+7. PASS|FAIL — neither the production build output nor the live production pages contain the tour helper or a recording mode
 ```
 $ <the project's production build command>; echo "exit=$?"
-$ bash $AVT/scripts/check_prod_build.sh <build output dir(s)> -- <recording-mode markers, e.g. record=1 RECORDING>
+$ # TARGET=production: also save the live start page of every app (references/targets.md)
+$ bash $AVT/scripts/check_prod_build.sh <build output dir(s)> [<OUTPUT_DIR>/.work/live] -- <recording-mode markers, e.g. record=1 RECORDING>
 ```
 ````
 
@@ -81,8 +88,9 @@ Paste those sections too.
 ```
 ## Final report
 
-Parameters: languages … · sound … · TTS provider/model/voice … · viewports … · scope … · output …
-Required skills: 100x <version/commit> · emilkowalski/skills <commit> · Claude Code <version> · /goal active: yes|no
+Parameters: target … (apps and ports or live URLs) · languages … · sound … · TTS provider/model/voice … · viewports … · scope … · output …
+Plan: approved at v<n> after <k> revision rounds · decisions the human changed: …
+Required skills: 100x <version/commit> · agent-browser <version> · impeccable <version> · emilkowalski/skills <commit> · Claude Code <version> · /goal active: yes|no
 Skill usage: <SKILLS_USED.md summary>
 Run type: first | update — unchanged […], changed [NN old→new], new [...], retired [...]
 Tools installed during preflight: …
@@ -91,6 +99,10 @@ Counts: flows … · videos … · steps … · route screenshots … · step sc
 Step screenshots: Method A|B, because <evidence from the throwaway take>
 Bugs: <per bug: type · flow · skill used · fix · files changed · review verdict · verification>
 Blocked flows: <flow · decision needed · who>
+Design review: round 1 findings <n> by source (forms/data, impeccable, break-ui, fix-layout-shift, interrupt-ui, motion chain, states/cards) · round 2 left open: 0 · animation opportunities built: <list picked by the human>
+Sound (SOUND=on): 48 kHz AAC 256 kbps, -16 LUFS, SYNC OK <n>/<n> videos
+Production (TARGET=production): records created <n> · cleaned up <n> · left in place <list + reason> · flows awaiting deploy <list>
+Parallel work: peak subagents <n> · PAUSE events <n> (from monitor.log)
 Dev surfaces: <surface · how hidden (tool switch | recording flag | CSS hide)>
 Production build check: <command and result, how the overlay's absence was verified>
 Uncovered route × state: <row · reason>

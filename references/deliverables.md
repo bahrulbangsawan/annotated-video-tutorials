@@ -41,7 +41,7 @@ Naming:
 - Lowercase, hyphens and underscores only, no spaces. Mobile takes add the
   `-mobile` suffix to the slug.
 
-## Phase 4: route screenshots
+## Stage 6: route screenshots
 
 For every COVERAGE row, one full-page PNG:
 
@@ -55,7 +55,7 @@ agent-browser --session <role> screenshot --full $OUT/screenshots/routes/app/_se
 
 - Overlay cleared (do not inject it), recording mode on, nothing annotated.
 - The role that really sees that state, realistic data, fonts and data
-  settled. `empty` rows were captured before seeding (Phase 2).
+  settled. `empty` rows were captured before seeding (Stage 3).
 - `desktop` for every route; `mobile` for every route of a front end in
   `VIEWPORTS` as mobile; `dark` wherever the app offers dark mode
   (`agent-browser set media dark` or the app's own theme switch).
@@ -73,7 +73,7 @@ agent-browser --session <role> screenshot --full $OUT/screenshots/routes/app/_se
 - A route × state that cannot be captured gets the reason in its COVERAGE
   row. Never substitute another state's image.
 
-## Phase 5: guides
+## Stage 6: guides
 
 For every accepted take:
 

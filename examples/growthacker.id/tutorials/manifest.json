@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-09",
+  "parameters": {
+    "target": "production",
+    "baseUrl": "https://growthacker.id",
+    "languages": [
+      "en"
+    ],
+    "sound": "off",
+    "ttsProvider": null,
+    "ttsModel": null,
+    "ttsVoice": {},
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "scope": "preview: 2 flows",
+    "keepOldVersions": "no"
+  },
+  "flows": [
+    {
+      "number": 1,
+      "slug": "estimate-subscription-revenue",
+      "title": "Estimate your subscription revenue",
+      "status": "active",
+      "version": "1.0.0",
+      "roles": [
+        "Visitor"
+      ],
+      "routes": [
+        "/"
+      ],
+      "sources": [],
+      "mobile": true,
+      "changelog": [
+        {
+          "date": "2026-12-09",
+          "version": "1.0.0",
+          "change": "First recording"
+        }
+      ],
+      "media": [
+        {
+          "lang": "en",
+          "viewport": "desktop",
+          "script": "scripts/01-estimate-subscription-revenue.en.json",
+          "scriptHash": "ed0af362b7422ebb5af45bd94fa42bf36cf0e0b98082a55fc24ac09b76cfe940",
+          "video": "videos/en/01-estimate-subscription-revenue.mp4",
+          "sha256": "b6ec7487d9d8c461702c7a4cd0ea79798fc2130cd0b07c608551d39c6cab1a71",
+          "duration": 100.367,
+          "recordedAt": "2026-12-09",
+          "sound": "off",
+          "tts": null,
+          "captions": "captions/en/01-estimate-subscription-revenue.vtt",
+          "guide": "guides/en/01-estimate-subscription-revenue.md",
+          "timings": ".work/timings/en/01-estimate-subscription-revenue.json",
+          "stepScreenshots": "screenshots/steps/en/01-estimate-subscription-revenue",
+          "version": "1.0.0"
+        },
+        {
+          "lang": "en",
+          "viewport": "mobile",
+          "script": "scripts/01-estimate-subscription-revenue-mobile.en.json",
+          "scriptHash": "d75242777b3eda5de985c8f7b1dc0ee79e5771ca6dd22709a3c5bd6d00f8d6fb",
+          "video": "videos/en/01-estimate-subscription-revenue-mobile.mp4",
+          "sha256": "dc2d4c281a0506963946ae82b5151d433a714e479ce38d2fcb717c939e2e21a5",
+          "duration": 101.467,
+          "recordedAt": "2026-12-09",
+          "sound": "off",
+          "tts": null,
+          "captions": "captions/en/01-estimate-subscription-revenue-mobile.vtt",
+          "guide": "guides/en/01-estimate-subscription-revenue-mobile.md",
+          "timings": ".work/timings/en/01-estimate-subscription-revenue-mobile.json",
+          "stepScreenshots": "screenshots/steps/en/01-estimate-subscription-revenue-mobile",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "compare-growthacker",
+      "title": "Compare Growthacker with the alternatives",
+      "status": "active",
+      "version": "1.0.0",
+      "roles": [
+        "Visitor"
+      ],
+      "routes": [
+        "/"
+      ],
+      "sources": [],
+      "mobile": false,
+      "changelog": [
+        {
+          "date": "2026-12-09",
+          "version": "1.0.0",
+          "change": "First recording"
+        }
+      ],
+      "media": [
+        {
+          "lang": "en",
+          "viewport": "desktop",
+          "script": "scripts/02-compare-growthacker.en.json",
+          "scriptHash": "e14b6e33e2f9407a83d669eb2256bfc0d6de83a26b05fd81f9820679eeea43db",
+          "video": "videos/en/02-compare-growthacker.mp4",
+          "sha256": "19a470218b8e275a5bfdf894b1a33d5c666097a866b13872b5e5094c0f293e64",
+          "duration": 93.533,
+          "recordedAt": "2026-12-09",
+          "sound": "off",
+          "tts": null,
+          "captions": "captions/en/02-compare-growthacker.vtt",
+          "guide": "guides/en/02-compare-growthacker.md",
+          "timings": ".work/timings/en/02-compare-growthacker.json",
+          "stepScreenshots": "screenshots/steps/en/02-compare-growthacker",
+          "version": "1.0.0"
+        }
+      ]
+    }
+  ]
+}

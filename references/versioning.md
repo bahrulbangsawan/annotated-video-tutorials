@@ -62,7 +62,7 @@ which adds a dated entry to the manifest, `CHANGELOG.md` and the flow's own
 
 ## Update run (a manifest exists)
 
-1. Rescan routes and sources (Phase 1 discovery again). Then
+1. Rescan routes and sources (Stage 1 discovery again; the update plan still goes through the Stage 2 approval gate). Then
    `python3 $AVT/scripts/manifest_tool.py diff --out-dir $OUT` and add
    anything named in `SCOPE`.
 2. Classify every flow and print the table:

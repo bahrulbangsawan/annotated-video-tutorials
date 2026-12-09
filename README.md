@@ -4,14 +4,17 @@
 
 Each video plays like a product tour. The page dims, the element in use sits in a spotlight, and a short card explains what to do and why. A viewer with the sound off who has never seen the app can follow every step.
 
-![A tutorial step: the name field in a spotlight with an explanation card beside it](docs/images/step-card-desktop.png)
+![Preview: the Growthacker revenue calculator, step 2 of 6, with the price field in a spotlight and its explanation card](docs/images/preview-calculator-desktop.gif)
+
+*Recorded by this skill on [growthacker.id](https://growthacker.id). See the [live example](#live-example-growthackerid) for the full videos, guides and reports.*
 
 ---
 
 ## Contents
 
+- [Live example: growthacker.id](#live-example-growthackerid)
 - [What you get](#what-you-get)
-- [How it works](#how-it-works)
+- [How it works](#how-it-works) (stages, sequence diagram, what it creates and fixes, the loops)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -24,6 +27,31 @@ Each video plays like a product tour. The page dims, the element in use sits in 
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Repository layout](#repository-layout)
+
+---
+
+## Live example: growthacker.id
+
+A real run of this skill against the production site [growthacker.id](https://growthacker.id): `TARGET=production`, English, sound off, read-only flows only (nothing submitted, nothing booked). Everything it produced is in [`examples/growthacker.id/tutorials/`](examples/growthacker.id/tutorials/README.md).
+
+| Desktop: compare Growthacker with the alternatives | Mobile: estimate your subscription revenue |
+|---|---|
+| ![Comparison table: an info popover explained, then all categories expanded](docs/images/preview-compare-desktop.gif) | ![Mobile calculator: typing the price, retention and new clients](docs/images/preview-calculator-mobile.gif) |
+
+| Video | Length | Size | Guide | Captions |
+|---|---|---|---|---|
+| [01 · Estimate your subscription revenue (desktop)](examples/growthacker.id/tutorials/videos/en/01-estimate-subscription-revenue.mp4) | 1:40 | 1920x1080 | [guide](examples/growthacker.id/tutorials/guides/en/01-estimate-subscription-revenue.md) | [vtt](examples/growthacker.id/tutorials/captions/en/01-estimate-subscription-revenue.vtt) |
+| [01 · Estimate your subscription revenue (mobile)](examples/growthacker.id/tutorials/videos/en/01-estimate-subscription-revenue-mobile.mp4) | 1:42 | 390x844 | [guide](examples/growthacker.id/tutorials/guides/en/01-estimate-subscription-revenue-mobile.md) | [vtt](examples/growthacker.id/tutorials/captions/en/01-estimate-subscription-revenue-mobile.vtt) |
+| [02 · Compare Growthacker with the alternatives](examples/growthacker.id/tutorials/videos/en/02-compare-growthacker.mp4) | 1:34 | 1920x1080 | [guide](examples/growthacker.id/tutorials/guides/en/02-compare-growthacker.md) | [vtt](examples/growthacker.id/tutorials/captions/en/02-compare-growthacker.vtt) |
+
+What the run did, stage by stage:
+
+1. **Setup:** checked the live URL (HTTP 200), mapped the page with agent-browser, read the design tokens (Geist, blue accent, dark page), started the resource monitor (3 browser slots free).
+2. **Plan:** wrote [`PLAN.md`](examples/growthacker.id/tutorials/PLAN.md). The approval gate was auto-approved because the run was asked to proceed without questions; every decision is listed in the plan.
+3. **Review round 1:** rehearsed all three takes in parallel and built the review sheet. `impeccable detect` found 4 issues on desktop and 5 on mobile, all outside the recorded flows; with no source access they are logged as blocked in [`BUGS.md`](examples/growthacker.id/tutorials/BUGS.md). The sheet also caught an overlay problem: the spotlight cut through the field's "IDR" and "months" suffixes (BUG-003, fixed).
+4. **Review round 2:** re-rehearsed with the fix, confirmed the whole field is in the spotlight, `validate_scripts.py --strict` 3/3.
+5. **Record:** one take at a time. The first contact sheets showed two more flaws, a spotlight left on a closed popover and the mobile pointer resting on card text; both were fixed and all takes re-recorded.
+6. **Deliver:** captions, guides, manifest, coverage, then every check: 3/3 videos at the right size, H.264, 30 fps, 0 audio streams; cards = captions = guides word for word; 0 open bugs.
 
 ---
 
@@ -41,39 +69,215 @@ For one web project, one run produces:
 | Clean screenshot of every route × state | route × state × viewport | PNG |
 | Coverage matrix: where each route × state appears | project | `COVERAGE.md` |
 | Bug log: every bug found and fixed before recording | project | `BUGS.md` |
+| Plan you approve before anything is recorded: routes, flows, video count, step by step, decisions | project | `PLAN.md` |
+| Review sheets: every flow's step screenshots beside their card text, two rounds | round × language | HTML + Markdown |
 | Index, changelog, skill usage log, manifest | project | `README.md`, `CHANGELOG.md`, `SKILLS_USED.md`, `manifest.json` |
 
 It also guarantees a few things about the recordings:
 
-- **Every flow is shown working.** Each flow is rehearsed before it is recorded. Functional and visual bugs found in rehearsal are fixed in the app first and logged in `BUGS.md`, so no video teaches users a broken path.
+- **You approve the plan first.** Nothing is screenshotted or recorded until you approve `PLAN.md`. You can ask for changes as many times as you like.
+- **Every flow is shown working and well designed.** Two screenshot review rounds come before any recording. They fix bugs, AI slop, layout shift, empty dropdowns, wrong validation and weak wording, so no video teaches users a broken or sloppy screen.
 - **One continuous take per video.** Nothing is cut, trimmed or sped up. A take with any mistake is thrown away and the whole flow is recorded again.
 - **Realistic, fictional data.** No "test", "lorem ipsum" or "John Doe" on screen, and no real person's details.
 - **A clean screen.** Dev toolbars, error overlays, devtools and debug badges are hidden. The tour overlay is the only thing on screen that is not part of the app.
-- **Nothing reaches production.** The overlay is injected by the browser while recording and is never bundled into your app. A final check scans the production build to prove it.
+- **Localhost or production, your choice.** On localhost every dev app of the project must be running with its port up. On production the agent changes only the records you approve, uses tutorial accounts, and cleans up after itself.
+- **The overlay never ships.** The browser injects it while recording, and it is never bundled into your app. A final check scans the production build (and the live pages) to prove it.
+- **Your machine stays usable.** Work is spread over parallel subagents, but a resource monitor keeps a safe margin of CPU and memory free and pauses new work when the machine gets tight.
 - **Only what changed is re-recorded.** Every flow is versioned and fingerprinted, so a later run updates just the flows a code change affected.
 
 ## How it works
 
+The run moves through six stages, with two points where you decide:
+
 ```mermaid
 flowchart LR
-  A[Discover<br/>routes, roles, states] --> B[Define flows<br/>+ step scripts]
-  B --> C[Rehearse<br/>+ bug gates]
-  C -->|bug found| D[Fix in app code<br/>+ review]
-  D --> C
-  C -->|clean| E[Record one take<br/>with live overlay]
-  E --> F{Checks pass?}
-  F -->|no| E
-  F -->|yes| G[Captions, guide,<br/>narration, manifest]
-  G --> H[Route screenshots,<br/>index, GOAL CHECK]
+  S1[1 Setup<br/>install, ask, apps up,<br/>design system, scan] --> S2{2 Plan<br/>approved?}
+  S2 -->|revise| S1b[Revise plan,<br/>re-review it] --> S2
+  S2 -->|approve| S3[3 Review round 1<br/>screenshot every flow,<br/>find + fix]
+  S3 -->|which animations?| U((you pick))
+  U --> S3
+  S3 --> S4[4 Review round 2<br/>confirm fixes,<br/>wording, sound]
+  S4 --> S5[5 Record<br/>HD video + HD sound,<br/>sync check]
+  S5 --> S6[6 Deliver<br/>videos/, guides,<br/>GOAL CHECK]
+  S6 --> R((you review))
 ```
 
-1. **Discover.** The agent reads your project (README, router, auth, seed code) to find every route, role and state. Nothing about your stack is assumed.
-2. **Define.** Routes are grouped into flows named by what the user is trying to do: "Add User", "Approve Request". Each flow gets a definition file and a step script per language.
-3. **Rehearse and fix.** Each flow runs once without recording. Two gates catch problems: a functional gate (errors, failed requests, wrong data, missing permission checks) and a visual gate (overflow, clipping, overlaps, broken images, stress data from `break-ui`, and a screenshot of every step checked by eye). Every bug is fixed in the app, reviewed, and re-tested.
-4. **Record.** [`agent-browser`](https://www.npmjs.com/package/agent-browser) records one take while the overlay draws the spotlight and cards live. The pointer glides to each element, text is typed one character at a time, and every card is held long enough to read.
-5. **Verify and publish.** Every video goes through ffprobe, a contact-sheet review and a word-for-word check of cards against captions and guides. Then the agent writes the captions, guide, manifest entry and coverage timestamps.
+1. **Setup.** The agent installs everything: agent-browser and its skill, ffmpeg, 100x, every emilkowalski skill and impeccable. It then asks you four things at once: localhost or production, language, sound on or off, and which voice provider to use. On localhost it starts every dev app and checks that each port answers. It reads or creates the design system (`DESIGN.md`), scans every route, role and state, and writes `PLAN.md`: every flow step by step, how many videos, how long they will be, and every decision it made for you.
+2. **Plan approval.** You approve, ask for changes, or stop. Each revision is checked again as a whole before it comes back to you, and nothing is left as an open question.
+3. **Review round 1: find and fix.** Every flow is rehearsed with its cards and screenshotted into a review sheet. The agent then checks forms and data (seeds empty dropdowns, fixes wrong validation) and functional bugs. It looks for AI slop by the [impeccable](https://impeccable.style/slop/) criteria and stress-tests with `break-ui`. It runs `fix-layout-shift` and `interrupt-ui`. It also runs the motion chain from [aiforui.dev](https://aiforui.dev/existing-app): `remove-animations` → `improve-animations` → `find-animation-opportunities`, then you pick, then `animate` → `animation-performance`. Every finding is logged in `BUGS.md`, fixed in the app, reviewed and tested.
+4. **Review round 2: confirm, words, sound.** Every flow is screenshotted again to prove the fixes landed. The step-by-step wording is reviewed until it is short and clear. The scripts are frozen, and narration is generated from them if sound is on.
+5. **Record in HD.** [`agent-browser`](https://agent-browser.dev) records one take per flow while the overlay draws the spotlight and cards live. The pointer glides to each element, text is typed one character at a time, and every card is held long enough to read. With sound on, a per-card sync table proves that the voice starts with its card and finishes before the action.
+6. **Deliver.** The videos land in `tutorials/videos/<lang>/`, along with captions, guides, route screenshots and the index. The run ends with a proven `GOAL CHECK`, and the agent asks you to watch and review the videos.
 
-The run is orchestrated by the [100x](https://github.com/DeadInternetStudios/100x-engineer-skill) workflow (plan → core → build → polish → test → review → finish). The overlay's motion and the app fixes follow the [emilkowalski design skills](https://github.com/emilkowalski/skills). Claude Code's `/goal` holds the run to a final, provable `GOAL CHECK`.
+The run is orchestrated by the [100x](https://github.com/DeadInternetStudios/100x-engineer-skill) workflow (plan → core → build → polish → test → review → finish). Claude Code's `/goal` holds it to a final, provable `GOAL CHECK`.
+
+### Sequence: who does what
+
+You talk only to the orchestrator: Claude running this skill inside 100x. It hands work to subagents, and every heavy step first asks the resource guard for room.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant O as Orchestrator<br/>(Claude + this skill + 100x)
+    participant G as Resource guard
+    participant S as Subagents
+    participant B as agent-browser
+    participant A as Your app<br/>(localhost or production)
+    participant D as Design skills<br/>(emilkowalski, impeccable)
+    participant T as TTS<br/>(ElevenLabs / Gemini)
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 1 · Setup
+    You->>O: /100x record tutorials for every flow
+    O->>O: install agent-browser, ffmpeg, 100x, design skills, preflight
+    O->>G: start the background monitor
+    O->>You: TARGET? LANGUAGE? SOUND? TTS provider? (one batch)
+    You-->>O: answers (+ production URL and tutorial accounts)
+    O->>A: start every dev app, check each port (or check the live URL)
+    O->>D: /impeccable init → DESIGN.md (if missing)
+    O->>G: slots?
+    G-->>O: n light slots
+    O->>S: scan routes, roles, states per front end
+    S-->>O: lists
+    O->>O: write PLAN.md, flows, coverage, draft scripts
+    end
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 2 · Plan gate
+    loop until you approve
+        O->>You: summary + PLAN.md (decisions already made)
+        alt Revise
+            You-->>O: what to change
+            O->>S: fresh-eyes review of the revised plan
+            S-->>O: gaps found
+            O->>O: PLAN.md v+1, list of changes
+        else Approve
+            You-->>O: approve
+        end
+    end
+    end
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 3 · Review round 1 (find and fix)
+    O->>G: slots for browsers?
+    G-->>O: up to 3
+    par one subagent per flow × viewport
+        S->>B: rehearse with tour cards, screenshot each step
+        B->>A: drive the flow (no recording)
+    end
+    S-->>O: step screenshots → review sheet
+    O->>D: impeccable detect, break-ui, fix-layout-shift, interrupt-ui
+    O->>D: remove → improve → find animation opportunities
+    O->>You: which animation opportunities should be built?
+    You-->>O: picks
+    O->>D: animate (picked only) → animation-performance
+    loop every finding
+        O->>O: log in BUGS.md
+        O->>S: fixer subagent: root-cause fix in the app code
+        S->>A: re-check the screen, run tests, lint, types
+        S-->>O: fixed + verified (or blocked with reason)
+    end
+    end
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 4 · Review round 2 (confirm, words, sound)
+    par per flow × viewport
+        S->>B: re-screenshot every step
+    end
+    O->>O: round-2 sheet: every finding gone, nothing new broken
+    O->>S: wording review per language → final step scripts
+    opt SOUND=on
+        O->>T: one clip per card (HD, one voice per language)
+        T-->>O: clips → normalised to -16 LUFS, durations into scripts
+    end
+    end
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 5 · Record (one take at a time)
+    loop each flow × language × viewport
+        O->>G: wait for a recorder slot
+        O->>B: record one continuous take with the live overlay
+        B->>A: the flow, at human pace
+        B-->>O: video + real card timings
+        O->>O: ffprobe, contact sheet, word-for-word check
+        alt the take has a problem
+            O->>O: discard, fix the cause, record again
+        else accepted
+            O->>O: captions, mux + sync table (SOUND=on), manifest
+        end
+    end
+    end
+
+    rect rgba(120,120,120,0.08)
+    Note over You,T: Stage 6 · Deliver
+    O->>S: route screenshots, guides, index
+    O->>O: 100x review, learn-taste, 100x finish, GOAL CHECK
+    O->>You: videos in tutorials/videos/<lang>/, please review
+    You-->>O: feedback on a video (optional)
+    O->>O: re-open only that flow: fix, re-record, bump its version
+    end
+```
+
+### What it creates, what it changes, what it fixes
+
+| | Where | What |
+|---|---|---|
+| **Creates** | `tutorials/` (only there) | `PLAN.md`, flow definitions, step scripts, videos, captions, guides, narration clips, route and step screenshots, `COVERAGE.md`, `BUGS.md`, `CHANGELOG.md`, `SKILLS_USED.md`, `manifest.json`, and review sheets, timings and logs in `.work/` |
+| **Creates** | project root | `DESIGN.md` and `.impeccable/` (only when the project has no design system yet); 100x's own `.100x/` and `verify/ledger.tsv` |
+| **Changes** | your app's code (localhost) | bug fixes, validation fixes, AI-slop and layout fixes, motion fixes, the animations you picked, realistic seed data, a dev-only recording-mode flag, a few `data-testid` attributes. Everything stays uncommitted and is listed in the final report |
+| **Changes** | your live site (production) | only the records listed in the approved plan, made through the UI with tutorial accounts and removed after each take. The site's code is never touched there; fixes go into your local code and wait for your deploy |
+| **Never changes** | — | git history (no commits unless you ask), real users' data, secrets (keys are only checked for presence) |
+
+What the review rounds fix before anything is recorded:
+
+| Problem | Found by | Fixed with |
+|---|---|---|
+| Errors, failed requests, wrong data, broken redirects, missing permission checks | functional rehearsal | root-cause fix through 100x Build + Review |
+| Empty dropdowns and lists | forms check | realistic seed data |
+| Wrong validation (bad input accepted, good input rejected, unclear message) | forms check | fix in the app (client and server) |
+| AI slop: off-system fonts and colours, generic gradients, nested cards, cramped padding, low contrast… | `impeccable detect` + critique | `apple-design`, `emil-design-eng`, within your design system |
+| Overflow, clipping, overlaps, broken images | `visual_checks.js`, `break-ui` | layout fixes, `mobile-native` on phones |
+| Content jumping while loading or after a click | `fix-layout-shift` | reserved space, sized skeletons, font fallbacks |
+| Animations that jump, reset or ignore clicks | `interrupt-ui` | interruptible transitions |
+| Pointless, clumsy or janky motion | `remove-animations` → `improve-animations` → `animation-performance` | removed, improved, smoothed |
+| Long, vague or inconsistent card wording | round-2 wording review | rewritten scripts |
+| Cards covering their target, spotlights cutting through a field | review sheets, overlay self-audit | step targets and card placement |
+
+### How the loops work
+
+Every loop ends either on a check that passes or on a written reason. Nothing loops forever, and nothing is skipped silently.
+
+```mermaid
+flowchart TB
+  subgraph L1["Plan loop (Stage 2)"]
+    P1[Show PLAN.md] --> P2{You approve?}
+    P2 -->|revise| P3[Apply changes, fresh-eyes review, v+1] --> P1
+  end
+  subgraph L2["Find-and-fix loop (Stages 3-4)"]
+    F1[Screenshot every flow] --> F2{Any finding?}
+    F2 -->|yes| F3[BUGS.md, fix at the root, test] --> F1
+    F2 -->|high-risk or no source access| F4[Flow blocked, reason written]
+    F2 -->|no| F5[Ready to record]
+  end
+  subgraph L3["Take loop (Stage 5)"]
+    T1[Record one take] --> T2{Probe, contact sheet,<br/>words, sync all pass?}
+    T2 -->|no| T3[Discard, fix the cause] --> T1
+    T2 -->|yes| T4[Accept: captions, guide, manifest]
+  end
+  subgraph L4["Machine-safety loop (whole run)"]
+    M1[Monitor every 5 s] --> M2{RAM or CPU past the red line?}
+    M2 -->|yes| M3[PAUSE: start nothing new] --> M1
+    M2 -->|calm 3 times| M4[Lift PAUSE] --> M1
+  end
+  subgraph L5["Update loop (later runs)"]
+    U1[Fingerprint sources] --> U2{Flow changed?}
+    U2 -->|yes| U3[Re-review, re-record, bump version]
+    U2 -->|no| U4[Keep files byte-identical]
+  end
+  L1 --> L2 --> L3 --> R[GOAL CHECK + your review]
+  R -->|feedback on a video| L2
+```
 
 ### Mobile
 
@@ -91,8 +295,10 @@ When you ask for mobile, the same flows are recorded at 390x844. Cards sit above
 | [agent-browser](https://www.npmjs.com/package/agent-browser) + its Chrome | tested on 0.43.0 | `agent-browser --version` |
 | ffmpeg and ffprobe, built with libx264 | tested on 9.0 | `ffmpeg -version` |
 | [100x skill](https://github.com/DeadInternetStudios/100x-engineer-skill) | latest | `100x doctor` |
-| [emilkowalski/skills](https://github.com/emilkowalski/skills) | latest | listed in Claude Code's skills |
-| Your app running locally (or on a disposable dev environment) | — | — |
+| [emilkowalski/skills](https://github.com/emilkowalski/skills), all of them | latest | listed in Claude Code's skills |
+| [impeccable](https://impeccable.style) (AI-slop detector, design system) | latest | `npx impeccable --help` |
+| agent-browser skill | latest | `agent-browser skills get core` |
+| Your app: every dev app running locally, or the production URL plus one tutorial account per role | — | `check_apps.py` |
 | For narration only: an ElevenLabs or Gemini API key | — | `ELEVENLABS_API_KEY` or `GEMINI_API_KEY` set |
 
 The agent installs whatever is missing at the start of a run. It stops and tells you if an install needs credentials or input it doesn't have.
@@ -131,6 +337,8 @@ npm install -g github:DeadInternetStudios/100x-engineer-skill
 100x doctor
 
 npx skills@latest add emilkowalski/skills                 # select all skills and your agent
+npx skills add vercel-labs/agent-browser                  # agent-browser's own skill
+npx impeccable install                                    # AI-slop detector + design skills
 ```
 
 ### 3. Check everything
@@ -156,7 +364,7 @@ Restart Claude Code after installing skills so it loads them.
 
 ## Quick start
 
-1. Start your app locally, the way your project's README says.
+1. For localhost, start your app the way your project's README says (the agent also starts any dev app that is still down). For production, have the URL and one tutorial account per role ready.
 2. Start Claude Code at the project root, in auto mode:
 
    ```bash
@@ -172,12 +380,14 @@ Restart Claude Code after installing skills so it loads them.
 4. Start the run:
 
    ```
-   /100x Record annotated video tutorials for every user flow. LANGUAGE=en,id SOUND=off VIEWPORTS=desktop,mobile
+   /100x Record annotated video tutorials for every user flow. TARGET=localhost LANGUAGE=en,id SOUND=off VIEWPORTS=desktop,mobile
    ```
 
 5. Right after that, set the goal so the run can't end until everything is proven. Copy the full `/goal` line from [SKILL.md → How the run is launched](SKILL.md#how-the-run-is-launched).
 
-Any parameter you leave out is asked once, in one batch. After that the agent works through the phases and prints a `PROGRESS` block at the end of each one. It finishes with a `GOAL CHECK` and a final report.
+Any parameter you leave out is asked once, in one batch. The agent then writes `PLAN.md` and waits for your approval. During round 1 it asks you once which animation opportunities to build. Otherwise it works on its own and prints a `PROGRESS` block at the end of each stage. It finishes with a `GOAL CHECK`, a final report, and a request to watch the videos.
+
+With sound on, put your `ELEVENLABS_API_KEY` or `GEMINI_API_KEY` in your shell profile or a gitignored env file yourself. The agent only checks that the key is set, and never asks for it in the chat.
 
 > **Plan for a long run.** A full first run on a real app typically takes several hours and 100+ turns: discovery, rehearsals, bug fixes, and a full-length take per flow. If the session is interrupted, `/100x-continue` resumes it without re-recording flows that were already accepted.
 
@@ -187,6 +397,7 @@ You can also trigger the skill in plain words, without naming it: *"make tutoria
 
 | Parameter | Values | Default |
 |---|---|---|
+| `TARGET` | `localhost`: every dev app of the project on this machine. `production`: the live site, with tutorial accounts and approved writes only | asked |
 | `LANGUAGE` | `en`, `id`, or any BCP-47 code. Several are allowed; each gets a full set of videos | asked |
 | `SOUND` | `off`: written explanations only. `on`: spoken narration plus written explanations | asked |
 | `TTS_PROVIDER` | `elevenlabs` or `gemini` (only when `SOUND=on`) | asked |
@@ -202,11 +413,12 @@ Everything is written inside your project, under `OUTPUT_DIR`:
 
 ```
 tutorials/
+├── PLAN.md                   the plan you approved (routes, flows, videos, decisions)
 ├── README.md                 index of all tutorials, grouped by role
 ├── COVERAGE.md               every route × state → video, timestamp, screenshot
 ├── BUGS.md                   bugs found, fixed and verified (or blocked, with the reason)
 ├── CHANGELOG.md              dated version history of every flow
-├── SKILLS_USED.md            every skill invocation, by phase
+├── SKILLS_USED.md            every skill invocation, by stage
 ├── manifest.json             flows, versions, fingerprints, file hashes
 ├── flows/03-add-user.md      UX flow definition
 ├── scripts/03-add-user.en.json
@@ -218,6 +430,8 @@ tutorials/
 └── screenshots/
     ├── routes/app/_settings_users--filled--desktop.png
     └── steps/en/03-add-user/01-open-form.png
+.work/                        review sheets (round-1, round-2), timings, contact sheets,
+                              sync tables, resource monitor log
 ```
 
 What one video contains, from start to finish:
@@ -312,12 +526,12 @@ A run only counts as done when it prints a `GOAL CHECK` in which every line is P
 | # | Check | Proven by |
 |---|---|---|
 | 1 | `100x doctor` passes and `100x finish` exits 0 | 100x CLI |
-| 2 | Every required emilkowalski skill was installed and used | `preflight.sh`, `SKILLS_USED.md` |
+| 2 | Every required skill (100x, agent-browser, impeccable, every emilkowalski skill) was installed and used | `preflight.sh`, `SKILLS_USED.md` |
 | 3 | Flows = videos = guides = captions per language, and every file hash matches the manifest | `verify_outputs.py` |
-| 4 | Every video has the right resolution, is H.264 at 30 fps, and has the right number of audio streams | `probe_videos.py` |
+| 4 | Every video has the right resolution, is H.264 at 30 fps, and has the right number of audio streams; with sound, every card is in sync | `probe_videos.py`, `narration.py` sync tables |
 | 5 | `BUGS.md` has no open entries | `verify_outputs.py` |
 | 6 | Every route × state has a video, a timestamp and a screenshot, or a written reason | `verify_outputs.py` |
-| 7 | The production build contains no tour overlay and no recording mode | `check_prod_build.sh` |
+| 7 | Neither the production build nor the live production pages contain the tour overlay or a recording mode | `check_prod_build.sh` |
 
 An example of the ffprobe table behind check 4:
 
@@ -350,14 +564,17 @@ The skill's own tools, used by the agent during a run. You can also run them you
 
 | Script | What it does | Example |
 |---|---|---|
-| `scripts/preflight.sh` | Checks every required tool and version | `bash $AVT/scripts/preflight.sh --sound on` |
+| `scripts/preflight.sh` | Checks every required tool, skill and version | `bash $AVT/scripts/preflight.sh --sound on` |
+| `scripts/check_apps.py` | Proves every app answers; on localhost every dev port is listening. `--scan` lists listening ports | `python3 $AVT/scripts/check_apps.py --target localhost --app web=http://localhost:3000 --app api=http://localhost:4000/health` |
+| `scripts/resource_guard.py` | Keeps CPU and memory in a safe range while subagents work: a background monitor that sets a PAUSE flag, plus `wait`/`slots` per kind of work | `python3 $AVT/scripts/resource_guard.py status` |
+| `scripts/review_sheet.py` | Builds the round 1 and round 2 review sheets: step screenshots beside card text, with wording checks | `python3 $AVT/scripts/review_sheet.py --out-dir tutorials --round 1 --lang en --shots-root …` |
 | `scripts/validate_scripts.py` | Lints step scripts: length limits, sentence count, required cards, selectors, placeholder data. Prints each card's hold time and the video's estimated length | `python3 $AVT/scripts/validate_scripts.py tutorials/scripts/*.json` |
 | `scripts/play_take.mjs` | Plays a step script as a rehearsal or a recorded take. Exits 2 if the take must be discarded | see below |
 | `scripts/visual_checks.js` | In-page visual QA: overflow, off-screen elements, clipped text, overlapping controls, broken images | `agent-browser eval --stdin < $AVT/scripts/visual_checks.js` |
 | `scripts/contact_sheet.py` | Tiles one frame per card, settled and after its result, for review by eye | `python3 $AVT/scripts/contact_sheet.py --video … --timings … --out sheet.png` |
 | `scripts/make_vtt.py` | Writes captions from the script and the take's real timings | `python3 $AVT/scripts/make_vtt.py --script … --timings … --out …vtt` |
 | `scripts/make_guide.py` | Writes the step-by-step guide (English and Indonesian headings built in) | `python3 $AVT/scripts/make_guide.py --out-dir tutorials --script … --timings …` |
-| `scripts/narration.py` | Normalises narration clips, places them at each card's real start, muxes without touching the video, and verifies the result | `python3 $AVT/scripts/narration.py prep …` / `mux …` |
+| `scripts/narration.py` | Normalises narration clips (48 kHz, -16 LUFS), places them at each card's real start, muxes at AAC 256 kbps without touching the video, and prints a per-card sync table | `python3 $AVT/scripts/narration.py prep …` / `mux …` |
 | `scripts/manifest_tool.py` | Fingerprints sources, registers takes, diffs for update runs, bumps versions | `python3 $AVT/scripts/manifest_tool.py diff --out-dir tutorials` |
 | `scripts/probe_videos.py` | Prints the ffprobe table for every video | `python3 $AVT/scripts/probe_videos.py --out-dir tutorials --sound off` |
 | `scripts/verify_outputs.py` | Checks counts, hashes, word-for-word text, step screenshots, open bugs and coverage | `python3 $AVT/scripts/verify_outputs.py --out-dir tutorials --langs en,id` |
@@ -403,17 +620,20 @@ node $AVT/scripts/play_take.mjs \
 | `Failed to save screenshot … No such file or directory` | The agent-browser daemon resolves relative paths from its own folder. Pass absolute paths (the driver already does). |
 | `agent-browser doctor` reports a failure | Its CDN reachability and cloud-provider checks don't matter for local recording. `preflight.sh` only requires the browser launch test to pass. |
 | `preflight FAIL` on emilkowalski skills | Run `npx skills@latest add emilkowalski/skills`, then restart Claude Code. |
+| `check_apps.py` shows `DOWN` for an app | That dev app isn't running, or it runs on another port. Start it the way the project documents it, then run the check again. Use `--scan` to see what is listening. |
+| `resource_guard.py wait` times out, or a `PAUSE` file appears | The machine is short on memory or CPU. Close other heavy apps or let running subagents finish; the run continues serially instead of crashing. |
+| `SYNC FAILED` after the mux | A narration clip is longer than its card's hold, or starts late. Fix the script or the clip and record the take again; never shift the audio by hand. |
 
 ## FAQ
 
 **Does this change my app?**
-Only to fix bugs found during rehearsal, which are logged in `BUGS.md`, plus, where needed, a dev-only recording-mode flag that hides dev toolbars and a few `data-testid` attributes for stable selectors. Every change outside `OUTPUT_DIR` is listed in the final report and left uncommitted.
+Only to fix what the review rounds find, all logged in `BUGS.md` (bugs, validation, AI slop, layout shift, motion; new animations only where you picked them), to seed realistic data, plus, where needed, a dev-only recording-mode flag that hides dev toolbars and a few `data-testid` attributes for stable selectors. Every change outside `OUTPUT_DIR` is listed in the final report and left uncommitted.
 
 **Will it commit or push anything?**
 No, not unless you ask.
 
 **Can it run against production?**
-No. It records only against a local stack or a disposable dev environment, and stops if only a production URL is reachable.
+Yes, if you choose `TARGET=production`. You provide one tutorial account per role. The agent creates, edits or deletes only the records listed in the plan you approved, uses fictional data, and cleans up after each take. It never sends real email, SMS or payments, and keeps only one browser session on the site at a time. Bugs it finds are fixed in your local code; the flow then waits until you deploy the fix, because a production video can only show what is live.
 
 **Which frameworks are supported?**
 Any web app that runs in Chrome. The agent discovers routes from your router (Next.js, Remix, React Router, SvelteKit, Nuxt, Angular, TanStack Router, Rails, Laravel, Django and others) rather than assuming a stack.
@@ -429,9 +649,12 @@ If a fix needs a product decision, or touches schema migrations, authentication 
 ```
 annotated-video-tutorials/
 ├── SKILL.md                 the workflow Claude follows
-├── references/              detail loaded per phase
-│   ├── required-tooling.md      100x, emilkowalski skills, /goal
-│   ├── discovery-and-flows.md   routes, roles, states, step scripts
+├── references/              detail loaded per stage
+│   ├── targets.md               localhost (all dev apps up) vs production rules
+│   ├── parallel-work.md         subagents per stage, CPU/memory safe area
+│   ├── required-tooling.md      100x, agent-browser, emilkowalski, impeccable, /goal
+│   ├── discovery-and-flows.md   routes, roles, states, PLAN.md, step scripts
+│   ├── design-review.md         review rounds, AI slop, motion chain, wording
 │   ├── recording.md             data, clean screen, overlay, takes
 │   ├── bug-gates.md             functional and visual QA, BUGS.md
 │   ├── audio.md                 narration (SOUND=on)
@@ -443,9 +666,10 @@ annotated-video-tutorials/
 ├── assets/
 │   ├── tour/tour.js         the recording-only overlay
 │   └── templates/           starting files for OUTPUT_DIR
-└── docs/images/             screenshots used in this README
+├── examples/growthacker.id/ a real run: videos, guides, captions, plan, bugs, coverage
+└── docs/images/             screenshots and previews used in this README
 ```
 
 ## Tested with
 
-agent-browser 0.43.0, ffmpeg 9.0.2, Node.js 26 and Python 3.15 on macOS, using a demo app with fictional data. The tests covered desktop and mobile takes, captions, guides, the manifest, a narration mux with a byte-identical video stream, the production-build scan and every verification script. A full run against a real production app depends on your project, and its proof is the `GOAL CHECK` the run prints.
+agent-browser 0.43.0, ffmpeg 9.0.2, Node.js 26 and Python 3.15 on macOS. Tested on a demo app with fictional data (desktop and mobile takes, captions, guides, the manifest, a narration mux with a byte-identical video stream and a per-card sync table, the production-build scan, every verification script) and on a live production site ([the growthacker.id example](#live-example-growthackerid): parallel rehearsals under the resource guard, two review rounds, impeccable's detector, three accepted takes). A full run against a real production app depends on your project, and its proof is the `GOAL CHECK` the run prints.

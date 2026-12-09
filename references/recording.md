@@ -1,4 +1,4 @@
-# Phase 2-3: data, clean screen, overlay, takes
+# Stages 3-5: data, clean screen, overlay, takes
 
 ## Contents
 1. Data and accounts
@@ -12,9 +12,14 @@
 
 ## 1. Data and accounts
 
-- Local database or disposable dev environment only. Prove it: print the
-  database host/URL with credentials masked (e.g. `localhost:5432/app_dev`).
-- Capture every `empty` route screenshot (Phase 4 rules) BEFORE seeding.
+- `TARGET=localhost`: local database only. Prove it: print the database
+  host/URL with credentials masked (e.g. `localhost:5432/app_dev`).
+  `TARGET=production`: no database access; only the records `PLAN.md`
+  approved, created through the UI as the tutorial accounts, cleaned up after
+  each take (`targets.md`).
+- Every dropdown and select a flow uses must have realistic options before
+  the first screenshot round (`design-review.md`, forms and data).
+- Capture every `empty` route screenshot (Stage 6 rules) BEFORE seeding.
 - Seed through the UI, the API or the project's seed scripts so lists, tables
   and charts look lived-in: 8-40 realistic rows, a mix of statuses, dates
   spread over recent weeks, amounts in the locale's currency format.

@@ -1,5 +1,10 @@
 # Bug gates (every flow, every viewport, before its take)
 
+These gates run inside the Stage 3 design review (`design-review.md`), which
+adds the forms and data checks, impeccable's AI-slop detector,
+`fix-layout-shift`, `interrupt-ui` and the motion chain. Stage 4 runs them
+again on every changed screen.
+
 Two gates: functional rehearsal, then visual QA. Record only after both pass.
 The point: a tutorial shows the flow working; recording around a bug teaches
 users a broken path and hides the bug from the team.
@@ -32,9 +37,11 @@ For every page and every step of the flow, in the app and in the overlay:
    overlapping interactive elements, broken images, fonts not loaded).
 2. `break-ui` against the flow's screens in rehearsal: very long names and
    words, empty lists, huge counts and amounts, many items. Then reset that
-   data. Never in a recorded take.
-3. A screenshot of every step (the rehearsal's `--shots` folder or a
-   separate rehearsal folder), each one looked at by eye.
+   data. Never in a recorded take, never on production.
+3. `npx impeccable detect` on the flow's URLs at both viewports, plus
+   `fix-layout-shift` and `interrupt-ui` (details in `design-review.md`).
+4. A screenshot of every step, collected into the review sheet
+   (`review_sheet.py`), each one looked at by eye.
 
 What counts as a visual bug:
 
@@ -45,7 +52,7 @@ What counts as a visual bug:
   that should not exist, broken grid or spacing, misplaced popovers/dropdowns.
 - Unclear card: unreadable, low contrast, covering its target, pointing at
   the wrong element, clipped.
-- AI slop: placeholder or filler copy, generic stock phrasing, inconsistent
+- AI slop (the impeccable criteria in `design-review.md`): placeholder or filler copy, generic stock phrasing, inconsistent
   spacing or type scale, gratuitous gradients, shadows or emoji, mismatched
   icon sets, components ignoring the project's tokens, empty decorative
   sections.

@@ -1,26 +1,36 @@
 ---
 name: annotated-video-tutorials
-description: Record an annotated HD video tutorial for every user flow and every user role of a web app, product-tour style (dimmed page, spotlight on the element in use, a short written explanation card per step), with agent-browser. Also writes versioned UX flow definitions, a screenshot of every route × state and every tutorial step, captions, one guide per video, optional TTS narration, and a coverage matrix, all inside the project; fixes functional and visual bugs before recording; re-records only changed flows on later runs. Runs inside the 100x workflow with the emilkowalski design skills and a /goal check. Use this whenever someone wants tutorial videos, walkthrough or demo recordings, product-tour videos, onboarding or training videos, a video user manual, "record every flow", screenshot documentation of every page, or to refresh existing tutorials after a UI change, in any language (e.g. "buat video tutorial untuk semua alur aplikasi"), even if they do not say "annotated" or name agent-browser.
+description: Record an annotated HD video tutorial for every user flow and role of a web app, product-tour style (dimmed page, spotlight on the element in use, a written explanation card per step, optional narration synced to each card), with agent-browser, on localhost or production. Runs in gated stages - setup, a plan of every route, flow and video for the user to approve, two screenshot review rounds that fix bugs, AI slop, layout shift, empty dropdowns and wrong validation before recording, then HD takes - and writes versioned flow docs, screenshots, captions, guides and a coverage matrix, re-recording only changed flows later. Uses parallel subagents with a CPU/memory guard, 100x, the emilkowalski and impeccable skills and /goal. Use it whenever someone wants tutorial, walkthrough, demo, onboarding or training videos, a video user manual, screenshots of every page, or to refresh tutorials after a UI change, in any language (e.g. "buat video tutorial untuk semua alur aplikasi"), even without saying "annotated".
 ---
 
 # Annotated Video Tutorials for Every User Flow
 
-You will produce, for one web project, a complete and versioned tutorial set:
-one flow definition, one annotated video and one guide per user flow, covering
-every feature, state and role, plus route and step screenshots. Each video is a
-single continuous take in which a tour overlay, drawn live in the page, dims
+You will produce, for one web app, a complete and versioned tutorial set: one
+flow definition, one annotated video and one guide per user flow, covering
+every feature, state and role, plus route and step screenshots. Each video is
+a single continuous take in which a tour overlay, drawn live in the page, dims
 the screen, spotlights the element in use and explains each step in writing,
 so a viewer with the sound off who has never seen the app can follow it.
 
-This is a long run (hours, often 100+ turns). It succeeds when the transcript
-ends with a `GOAL CHECK` block where every line is PASS and proven by command
-output. Read this file fully once, then open each reference when its phase
-starts. Everything not stated here is in `references/`.
+The run moves through six stages. Two of them end at a gate where the human
+decides, because a tutorial set is only as good as the plan behind it and the
+app it shows: recording a confused plan or a buggy screen wastes hours of takes.
+
+```
+1 Setup ──► 2 Plan approved? ──► 3 Review round 1: find + fix ──► 4 Review round 2: confirm + words + sound ──► 5 Record HD ──► 6 Deliver + human review
+              ▲   │ revise                │ ask which animations to build
+              └───┘
+```
+
+This is a long run (hours, often 100+ turns). It succeeds when the human has
+the videos in `OUTPUT_DIR/videos/` to review and the transcript holds a
+`GOAL CHECK` block where every line is PASS and proven by command output. Read
+this file fully once, then open each reference when its stage starts.
 
 ## How the run is launched
 
 The human normally launches it like this (give them these lines if they ask
-how to start, or if something below is missing):
+how to start):
 
 ```
 npm install -g github:DeadInternetStudios/100x-engineer-skill
@@ -28,63 +38,95 @@ npm install -g github:DeadInternetStudios/100x-engineer-skill
 npx skills@latest add emilkowalski/skills
 # start Claude Code in the project in auto mode, run /100x-setup once, then:
 /100x <request naming this skill and any parameters>
-/goal Claude has printed a section titled "GOAL CHECK" where every line is PASS and each line shows the command output that proves it: (1) `100x doctor` passes and `100x finish` exits 0; (2) every required emilkowalski skill is installed and was invoked at least once, listed with the phase it was used in; (3) flows in manifest.json = videos per language = guides per language = caption files per language; (4) an ffprobe table shows every video at the required resolution, H.264, 30 fps and the required audio stream count; (5) BUGS.md has zero open entries, each one fixed-and-verified or blocked-with-reason; (6) COVERAGE.md has no row without a video, timestamp and route screenshot or a written reason; (7) the production build output contains no tour helper or recording mode. Or stop after 200 turns and print GOAL CHECK with the failing lines marked FAIL.
+/goal Claude has printed a section titled "GOAL CHECK" where every line is PASS and each line shows the command output that proves it: (1) `100x doctor` passes and `100x finish` exits 0; (2) every required skill (100x, agent-browser, impeccable and every emilkowalski skill listed in the annotated-video-tutorials skill) is installed and was invoked at least once, listed with the stage it was used in; (3) flows in manifest.json = videos per language = guides per language = caption files per language; (4) an ffprobe table shows every video at the required resolution, H.264, 30 fps and the required audio stream count; (5) BUGS.md has zero open entries, each one fixed-and-verified or blocked-with-reason; (6) COVERAGE.md has no row without a video, timestamp and route screenshot or a written reason; (7) neither the production build output nor the live production pages contain the tour helper or a recording mode. Or stop after 200 turns and print GOAL CHECK with the failing lines marked FAIL.
 ```
 
 If this skill was triggered without `/100x`, load the `100x` skill yourself
-and run this task through its phases. If no `/goal` is active, print the
-`/goal` line above, ask the human to send it, and keep working: only the
-human can type it.
+and run the task through its phases. If no `/goal` is active, print the line
+above, ask the human to send it, and keep working: only the human can type it.
 
 **The goal evaluator reads only this conversation.** It runs no commands and
-opens no files. Every claim you make (installed, passed, matches, fixed) must
-be followed by the command output that proves it. A bare "done" counts as
-nothing.
+opens no files. Every claim (installed, passed, matches, fixed) must be
+followed by the command output that proves it. A bare "done" counts as nothing.
 
-## Step 1: Resolve parameters (before any other work)
+## Parameters
 
-Take values from the invocation message. Ask for every missing value in ONE
-batch (AskUserQuestion, up to 4 questions per call; use two calls back to back
-only if needed), then never ask again; use the defaults for anything still
-unanswered.
+Asked in Stage 1, all in ONE batch (AskUserQuestion takes up to 4 questions per
+call; use a second call back to back only if needed). A follow-up question is
+allowed only for values that depend on an answer (production URL and tutorial
+accounts, the TTS key). Everything else gets a decided default that is written
+into the plan document, where the human can change it before approving.
 
 | Parameter | Values | Default |
 |---|---|---|
+| `TARGET` | `localhost` (the project's dev apps on this machine) or `production` (the live site) | ask |
 | `LANGUAGE` | `en`, `id`, any BCP-47 code; several allowed (one full set per language) | ask |
 | `SOUND` | `off` (written explanations only) or `on` (narration + written) | ask |
 | `TTS_PROVIDER` | `elevenlabs` or `gemini` (only if `SOUND=on`) | ask |
-| `TTS_VOICE` | voice name/ID per language (only if `SOUND=on`) | provider default for that language |
+| `TTS_VOICE` | voice name/ID per language (only if `SOUND=on`) | provider default for that language, decided in the plan |
 | `VIEWPORTS` | `desktop` (1920x1080), `mobile` (390x844), or both | `desktop`; add `mobile` for a responsive end-user UI |
 | `SCOPE` | `all`, or features, flows, routes | `all` on first run; changed flows when a manifest exists |
 | `OUTPUT_DIR` | folder inside the project | `tutorials/` |
 | `KEEP_OLD_VERSIONS` | `yes` / `no` | `no` |
 
+`TARGET` changes what you may do. Read `references/targets.md` as soon as it is
+answered: on `localhost` every dev app of the project must be running with its
+port up; on `production` writes are limited to what the human approves in the
+plan, with dedicated tutorial accounts and cleanup.
+
 ## Bundled tools (use them; do not rewrite them)
 
-All paths are relative to this skill's folder. Run them from the project root.
-Each was tested end to end with agent-browser 0.43 (real take, captions,
-guide, manifest, mux, probes).
+Paths are relative to this skill's folder. Set `AVT=<skill dir>` once and call
+them by absolute path from the project root. Keep working files in
+`OUTPUT_DIR/.work/`.
 
 | File | Use |
 |---|---|
-| `assets/tour/tour.js` | The recording-only tour overlay (`window.__tour`). Injected by agent-browser, never bundled into the app, so production cannot contain it. Spotlight + anchored card + centred cards, live tracking, placement that avoids the target and `avoid` elements, self-audit. One motion spec for all videos. |
-| `scripts/play_take.mjs` | Plays a step script through agent-browser: viewport, settle, opening card, every step (scroll → spotlight + card → reading hold → action with a visible gliding pointer → result hold), closing card. `--mode rehearse` or `record`. Writes real timings and the text actually shown. Exit 2 = discard the take. |
+| `scripts/preflight.sh` | Stage 1 proof of every tool, skill and version. |
+| `scripts/check_apps.py` | Stage 1 and before every recording session: every app answers; on localhost every dev port is listening (`--scan` lists listening ports to find apps you missed). |
+| `scripts/resource_guard.py` | Machine safety for parallel subagents: `watch` (background monitor + PAUSE flag), `wait --kind light/browser/recorder`, `slots`, `status`. |
+| `assets/tour/tour.js` | The recording-only tour overlay (`window.__tour`), injected by agent-browser, never bundled into the app. Spotlight, anchored card, centred cards, live tracking, collision-free placement, self-audit. |
+| `scripts/play_take.mjs` | Plays a step script through agent-browser, `--mode rehearse` or `record`: opening card, every step (scroll → spotlight + card → reading hold → action with a gliding visible pointer → result hold), closing card. Writes real timings and the text shown. Exit 2 = discard the take. |
+| `scripts/review_sheet.py` | Stage 3 and 4 review sheet: every flow's step screenshots beside their card text, with wording checks (`index.html` + `REVIEW.md`). |
 | `scripts/validate_scripts.py` | Lints step scripts: 40/160 limits, 1-2 sentences, required cards, selectors, placeholder data; prints holds and estimated length. |
-| `scripts/visual_checks.js` | In-page scripted visual QA (overflow, off-screen, clipped text, overlapping controls, broken images). `agent-browser eval --stdin < scripts/visual_checks.js` |
+| `scripts/visual_checks.js` | In-page visual QA (overflow, off-screen, clipped text, overlapping controls, broken images). |
 | `scripts/contact_sheet.py` | One frame per card (settled + after result) tiled, for review by eye. |
-| `scripts/make_vtt.py` | Captions from script + accepted timings, one cue per card, word for word. |
-| `scripts/make_guide.py` | Guide from script + timings + manifest (en/id headings built in; `guideLabels` for others). |
-| `scripts/narration.py` | `SOUND=on`: `prep` (loudness -16 LUFS, silence/clipping check, durations into script), `mux` (place clips at real card starts, `-c:v copy`, verify hash/streams/duration/audibility). |
-| `scripts/manifest_tool.py` | `fingerprint`, `record` (sha256, duration, script hash), `diff` (update runs), `bump` (version + dated changelogs), `refresh-fingerprint`. |
+| `scripts/make_vtt.py` | Captions from script + accepted timings, word for word. |
+| `scripts/make_guide.py` | Guide per video from script + timings + manifest. |
+| `scripts/narration.py` | `SOUND=on`: `prep` (48 kHz, -16 LUFS, silence/clipping check, durations into the script), `mux` (clips at the real card starts, `-c:v copy`, AAC 256 kbps) and the per-card **sync table**. |
+| `scripts/manifest_tool.py` | `fingerprint`, `record`, `diff` (update runs), `bump` (versions + dated changelogs). |
 | `scripts/probe_videos.py` | GOAL CHECK line 4 ffprobe table. |
 | `scripts/verify_outputs.py` | GOAL CHECK lines 3, 5, 6 + word-for-word + step screenshots. |
-| `scripts/check_prod_build.sh` | GOAL CHECK line 7 scan of the production build output. |
-| `scripts/preflight.sh` | Phase 0 proof of every tool and version. |
-| `assets/templates/` | `flow.md`, `BUGS.md`, `COVERAGE.md`, `SKILLS_USED.md`, `CHANGELOG.md`, `README.md`, `manifest.json`, `step-script.example.json`, `tour-config.example.json`. |
+| `scripts/check_prod_build.sh` | GOAL CHECK line 7 scan of build output (and saved production HTML). |
+| `assets/templates/` | `PLAN.md`, `flow.md`, `BUGS.md`, `COVERAGE.md`, `SKILLS_USED.md`, `CHANGELOG.md`, `README.md`, `manifest.json`, `step-script.example.json`, `tour-config.example.json`. |
 
-Copy the skill's `scripts/` and `assets/tour/` paths into a shell variable
-once (e.g. `AVT=<skill dir>`) and call them by absolute path. Keep working
-files (timings, contact sheets, logs) in `OUTPUT_DIR/.work/`.
+## Work in parallel, but keep the machine safe
+
+Use subagents for every stage: discovery per front end, rehearsal and
+screenshots per flow, one design skill per review pass, one fixer per bug area,
+wording review per language, TTS per flow, post-processing per video. You stay
+the orchestrator: you hold the plan, ask the human, decide, and are the only
+writer of `PLAN.md`, `BUGS.md`, `COVERAGE.md`, `manifest.json` and
+`SKILLS_USED.md`, so parallel work never overwrites shared files. Subagents
+return short summaries and write their own files under `OUTPUT_DIR/.work/`.
+
+Browsers and recorders are heavy, and a crashed laptop loses the run. So:
+
+1. At the start of Stage 1, start the monitor in the background and leave it
+   running for the whole run:
+   `python3 $AVT/scripts/resource_guard.py --state-dir OUTPUT_DIR/.work/resources watch --interval 5`
+2. Before spawning work, check room: `resource_guard.py slots --kind browser`
+   (or `light`, `recorder`). Spawn at most that many. Every subagent brief
+   says: run `resource_guard.py wait --kind <kind>` before opening a browser,
+   use its own `--session <name>`, and close that session when done.
+3. If `OUTPUT_DIR/.work/resources/PAUSE` exists, start nothing new until the
+   watcher lifts it. Never kill the human's processes to make room.
+4. Only one take records at a time, and no other browser work runs during a
+   take: a busy CPU drops frames.
+5. On `TARGET=production`, at most one browser session talks to the live site
+   at a time, so tutorials never load a real service.
+
+Safe area, slot costs and how to brief subagents: `references/parallel-work.md`.
 
 ## Hard rules, and why they exist
 
@@ -92,255 +134,313 @@ files (timings, contact sheets, logs) in `OUTPUT_DIR/.work/`.
    given. Read README, `CLAUDE.md`/`AGENTS.md`, package scripts, router, auth
    and seed code. Guessing produces videos of flows that do not exist.
 2. **agent-browser only** for all browsing, recording and screenshots of the
-   tutorials (100x may use its own browser for its review). Run
-   `agent-browser --help` and `<cmd> --help` before first use; when a flag
-   named here is missing, use the equivalent and list the substitution in the
-   final report. Verified commands: `references/agent-browser.md`.
-3. **Install what is missing** without asking: the three required skills and
-   commands, agent-browser and its browser, ffmpeg/ffprobe, project
-   dependencies, TTS needs. If an install needs privileges, credentials or
-   human input you lack, stop and report exactly what is missing.
-4. **HD quality.** 1920x1080 or 390x844 at device scale factor 1, .mp4,
-   H.264, 30 fps, pointer visible. PNG screenshots, never resized, same
-   viewport and scale as their video. `ffprobe` every video.
+   tutorials. Load its skill (`agent-browser skills get core`), run
+   `agent-browser --help` and `<cmd> --help` before first use; when a flag named
+   here is missing, use the equivalent and list the substitution in the final
+   report. Verified commands: `references/agent-browser.md`.
+3. **Install what is missing** without asking (Stage 1 list). If an install
+   needs privileges, credentials or human input you lack, stop and say exactly
+   what is missing.
+4. **HD quality.** Video 1920x1080 or 390x844 at device scale factor 1, .mp4,
+   H.264, 30 fps, pointer visible. Sound (when on) 48 kHz, AAC 256 kbps,
+   loudness about -16 LUFS, in sync with every card. PNG screenshots, never
+   resized, same viewport and scale as their video.
 5. **One continuous take, annotated live.** No cuts, trims, joins, speed
-   changes or re-encoding. A wrong take (misclick, unplanned error, stall,
-   typo, misplaced or clipped card) is discarded and the whole flow is
+   changes or re-encoding. A wrong take is discarded and the whole flow is
    recorded again. The only post-processing allowed is the audio mux.
 6. **Fix before recording.** Never record a flow with a known functional or
    visual bug, and never hide one with recording-only CSS, a workaround click
-   path or a retake that avoids it. The tutorial is a promise that the flow
-   works as shown.
-7. **No dev tools on screen** (see Clean screen).
-8. **Local or disposable dev environment only.** Never create, edit or delete
-   production data. If only a production URL is reachable, stop and report.
-9. **Project folder only.** Every output under `OUTPUT_DIR`; no uploads.
-   Other allowed writes: tool/skill installs, `.100x/`, `verify/ledger.tsv`,
-   `DESIGN.md` from `learn-taste`, recording-mode wiring, and bug fixes.
+   path or a retake that avoids it. The tutorial promises the flow works as shown.
+7. **No dev tools on screen** (Stage 3, clean screen).
+8. **Respect the target.** `localhost`: change local data freely, but only
+   local. `production`: never touch real users' data; create, edit or delete
+   only what the approved plan lists, with the tutorial accounts, and clean it
+   up afterwards; never send real email, SMS or payments. Details:
+   `references/targets.md`.
+9. **Project folder only.** Every output under `OUTPUT_DIR`; no uploads. Other
+   allowed writes: tool/skill installs, `.100x/`, `verify/ledger.tsv`,
+   `DESIGN.md` and `.impeccable/`, recording-mode wiring, seed data, and bug fixes.
 10. **Realistic, fictional data** for the app's domain and locale: plausible
     names, addresses, phone numbers, ID formats, amounts, dates; tidy sample
     documents marked as examples. Never "test", "asdf", "lorem ipsum", "John
     Doe", or a real person's identity. Any token shown is created for the take
     and revoked after.
 11. **Human pace.** Type character by character, scroll smoothly, hold cards
-    long enough to read (rules in the annotation spec). `play_take.mjs` does this.
+    long enough to read. `play_take.mjs` does this.
 12. **Language.** Cards, narration, captions and guides are in `LANGUAGE`. If
     the app supports that locale, switch the UI to it for the take; otherwise
     keep the app's language and quote UI labels exactly as shown.
 13. **Fonts ready.** Wait for web fonts and a settled page before every
-    screenshot and recording start (`play_take.mjs` awaits `document.fonts.ready`
-    and network idle).
+    screenshot and recording start (`play_take.mjs` does this).
 14. **No git commits** unless the human asks. Fixes stay uncommitted and are
-    listed in the final report. If a 100x step would commit or push, skip it
-    and note that.
+    listed in the final report. Skip any 100x step that would commit or push.
+15. **Secrets stay secret.** Never print, log or write an API key or password.
+    The human puts keys in their environment themselves; you only check that
+    they are set.
+16. **No open questions at a gate.** When something is unclear, decide with a
+    sensible default, write the decision and its reason into the plan, and let
+    the human override it. The human should only ever have to say yes, or say
+    what to change.
 
 ## Required skills and commands
 
-All three are mandatory; the run is invalid if one is missing, unverified or
-unused. Details, install steps and the skill-to-use table:
+All are mandatory; the run is invalid if one is missing, unverified or unused.
+Install steps, versions and the full when-to-use table:
 `references/required-tooling.md`.
 
 - **100x** drives the run. Read its installed skill files and `docs/cli.md`
-  before starting and follow its workflow as it defines it. Phase mapping:
-  Plan = Phase 0+1 · Core = tour helper, recording mode and one throwaway take
-  carried end to end · Build = Phase 2+3 · Polish = both bug gates, contact
-  sheets, Phase 4, using emilkowalski skills · Test = every probe, hash, count
-  and word check plus the project's tests · Review = second-model review of
-  every code change, contact sheets and screenshots · Finish = `100x finish`
-  exits 0 · Report = 100x report + this skill's final report. Record every
-  verification in `verify/ledger.tsv` the way 100x requires. Resume an
-  interrupted run with `/100x-continue`; never redo flows already accepted in
-  `manifest.json`.
-- **emilkowalski/skills**: `emil-design-eng`, `animate`, `choreograph`,
-  `review-animations`, `animation-performance`, `break-ui`, `mobile-native`,
-  `apple-design`, `ask-emil`, `learn-taste`. Each must be invoked at least once
-  for its stated purpose. They fix defects and shape the overlay; they do not
-  license redesigning screens that have no finding in `BUGS.md`.
+  first and follow its workflow as it defines it. Mapping: Plan = Stages 1-2 ·
+  Core = overlay and one throwaway take carried end to end (start of Stage 3) ·
+  Build = Stage 3 fixes · Polish = Stages 3-4 design work · Test = every probe,
+  hash, count, word and sync check plus the project's tests · Review =
+  second-model review of every code change, sheet and contact sheet · Finish =
+  `100x finish` exits 0 · Report = 100x report + this skill's final report.
+  Record every verification in `verify/ledger.tsv`. Resume with
+  `/100x-continue`; never redo flows already accepted in `manifest.json`.
+- **agent-browser** CLI and its skill (`npx skills add vercel-labs/agent-browser`).
+- **emilkowalski/skills**, all of them. Required uses: `emil-design-eng`,
+  `animate`, `choreograph`, `review-animations` for the overlay; the motion
+  chain `remove-animations` → `improve-animations` →
+  `find-animation-opportunities` → (human picks) → `animate` →
+  `animation-performance` on the app; `break-ui`, `fix-layout-shift`,
+  `interrupt-ui` on every flow; `mobile-native`, `apple-design`, `ask-emil`
+  for findings; `learn-taste` at the end.
+- **impeccable** (`npx impeccable install`): `/impeccable init` to set the
+  design system, `npx impeccable detect` and `/impeccable critique`/`audit`
+  for AI slop.
 - **`/goal`**, typed by the human (Claude Code 2.1.139+).
 
 Keep `OUTPUT_DIR/SKILLS_USED.md` from the first minute: one row per skill or
-command invocation (name, version or commit, phase, flow, purpose, outcome).
-It is the evidence for GOAL CHECK line 2.
+command invocation (name, version or commit, stage, flow, purpose, outcome).
+At the end of every stage print a `PROGRESS` block (template in
+`references/goal-check.md`).
 
-At the end of every 100x phase print a `PROGRESS` block (template in
-`references/goal-check.md`): done, remaining, counts so far.
+## Stage 1 — Setup (100x Plan)
 
-## The phases
+1. **Install everything** and prove it. agent-browser and its browser and
+   skill, ffmpeg/ffprobe with libx264, 100x, all emilkowalski skills,
+   impeccable, the project's own dependencies. Then run
+   `bash $AVT/scripts/preflight.sh [--sound on]`; it must end `preflight PASS`.
+   If `/100x-setup` was never run, ask the human to run it. If skills were
+   installed during this session and are not invocable, ask the human to
+   restart the session and resend.
+2. **Start the resource monitor** (see "Work in parallel").
+3. **Ask the parameters** in one batch: `TARGET`, `LANGUAGE`, `SOUND`, and
+   `TTS_PROVIDER` when sound is on. Then the dependent follow-up only if
+   needed: the production URL(s) and one tutorial account per role
+   (`references/targets.md`), and, for sound, ask the human to put
+   `ELEVENLABS_API_KEY` or `GEMINI_API_KEY` in their environment or a
+   gitignored env file themselves; check only that it is set.
+4. **Bring the target up.** `localhost`: find every dev app of the project
+   (web, admin, API, auth, workers, mail catcher for OTP or magic links,
+   storybook if a flow uses it), start each the way the project documents,
+   and prove each one is up:
+   `python3 $AVT/scripts/check_apps.py --target localhost --app web=http://localhost:3000 --app api=... [--scan]`.
+   Every app must PASS and every port must be listening. `production`: the
+   same script with `--target production`; nothing is started or changed.
+5. **Set the design system.** Look for `DESIGN.md`, design tokens, a theme
+   file or a component library. If there is no `DESIGN.md`, run
+   `/impeccable init` to document the app's existing system (fonts, colours,
+   radii, spacing, components) from the code; document, do not redesign. Write
+   `OUTPUT_DIR/.work/tour-config.json` from it so the overlay uses the app's
+   own font and tokens.
+6. **Scan and write the plan document** `OUTPUT_DIR/PLAN.md` from
+   `assets/templates/PLAN.md` (`references/discovery-and-flows.md`): every app
+   and port, every route with its states, every role and how it signs in,
+   every flow (number, title, role, routes, numbered step by step, states
+   covered), the count of videos (flows × languages × viewports) and their
+   estimated length (`validate_scripts.py` prints it), the data to seed, on
+   production the exact records each flow will create and how they are cleaned
+   up, the design-review plan, risks, and a "Decisions I made" list. Also
+   write `flows/NN-slug.md`, `COVERAGE.md` and the draft step scripts, and run
+   `validate_scripts.py` on them. Run type: first run, or update run when a
+   `manifest.json` exists (`references/versioning.md`).
 
-### Phase 0 — Settings and preflight (100x Plan)
-1. Resolve parameters (Step 1).
-2. Verify and install the required skills and tools, then run
-   `bash $AVT/scripts/preflight.sh [--sound on]` and keep its output in the
-   transcript. It must end `preflight PASS`. If `/100x-setup` was never run on
-   this machine, stop and ask the human to run it (it needs their answers).
-   If emilkowalski skills were installed during this session and are not
-   invocable, stop and ask the human to restart the session and resend.
-3. Create `OUTPUT_DIR` from `assets/templates/` and start `SKILLS_USED.md`.
-4. Start the app locally the way the project documents; prove it responds
-   (`curl -sS -o /dev/null -w '%{http_code}' <url>`). Confirm the URL is local
-   or a disposable dev environment.
-5. Run type: first run (no `manifest.json`) or update run (see Versioning).
+## Stage 2 — Plan approval gate
 
-### Phase 1 — Routes, roles, states and flows (100x Plan)
-Read `references/discovery-and-flows.md`. In short:
-- List every route of every front end (including layout, error, not-found and
-  permission-denied routes) from the router or routes folder, every role and
-  how it signs in locally, and every state of each route.
-- Group routes and actions into flows named by the user's goal ("Add User",
-  "Approve Request"). One flow = one video. Number them `01..NN`; numbers are
-  permanent.
-- Write `flows/NN-slug.md` per flow (template), `COVERAGE.md` (one row per
-  route × state), and the step script `scripts/NN-slug.<lang>.json` for every
-  flow, language and viewport. Run `validate_scripts.py` on all of them.
-- Recording may start only when every coverage row has a flow and a planned
-  screenshot (or a written reason) and every flow has a definition and a
-  complete, valid script. An unreachable state gets its own short flow or a
-  written reason in its row.
+Show the human a short summary in chat (apps, flow list, video count, total
+estimated length, decisions made) and the path to `PLAN.md`, then ask with
+AskUserQuestion: **Approve and continue** / **Revise** (they say what) /
+**Stop**. Do not continue until they approve.
 
-### Phase 2 — Data, clean screen, recording mode, tour overlay (100x Core → Build)
-Read `references/recording.md`.
-- Capture empty-state route screenshots first, then seed realistic data on
-  the local database only (UI, API or seed scripts). One account per role;
-  each flow runs as the role that really performs it. Order flows so data
-  creators run before data consumers.
-- Clean screen: find and hide every development surface (framework dev
-  indicators and error overlays, query/router/state devtools, debug toolbars,
-  profiler bars, dev sign-in or persona panels, feature-flag panels,
-  hot-reload badges, preview banners, feedback toolbars). Preference: the
-  tool's own config/env switch → a project recording-mode flag that only works
-  in non-production builds (e.g. `?record=1`; pass `--record-param record=1`
-  to the driver) → as last resort the `hide` list in the tour config. Hidden
-  tools stay usable by you. Close cookie banners, chat teasers, toasts and
-  popups that are not part of the flow. Sign in before recording unless the
-  flow is sign-up or login.
-- Overlay: write `OUTPUT_DIR/.work/tour-config.json` once from the app's
-  design tokens (font, surface, text, accent, radius). Shape the motion with
-  `emil-design-eng`, `animate` and `choreograph` (edit `MOTION` in a copy only
-  if they call for it; the values stay shared by all videos). Test on one
-  desktop and one mobile page, then pass `review-animations` and fix every
-  finding before the first real take.
-- Core gate: carry one throwaway take end to end (record → probe → contact
-  sheet → captions → guide → mux if `SOUND=on`) and decide Method A or B
-  (screenshot during take vs during rehearsal) from the frames around a
-  mid-take screenshot.
+When they ask for changes: apply them, then re-read the whole plan against
+their feedback with a fresh reviewer subagent, because one change often
+implies others (a renamed flow changes its scripts, a new role adds flows).
+Fix what the reviewer finds, raise the plan version (`PLAN.md` v2, v3...), list
+what changed, and ask again. Each round must be better than the last, never a
+patch on a patch.
 
-### Phase 3 — Rehearse, fix, record (100x Build, Polish, Test)
-For each flow × language × viewport, in data-dependency order:
-1. Rehearse (`play_take.mjs --mode rehearse`) and run both bug gates
-   (`references/bug-gates.md`): functional (errors, failed requests, wrong
-   data, broken redirects, missing permission checks) and visual
-   (`visual_checks.js`, `break-ui` on the flow's screens then reset that data,
-   and a screenshot of every step inspected by eye). Log every finding in
-   `BUGS.md`, hand it to a fixing agent through 100x Build and Review, re-run
-   the rehearsal, record status and verdict. Repeat until clean. High-risk
-   fixes (schema migrations, auth, payments, product decisions): mark the
-   flow `blocked` with the reason and move on.
-2. `SOUND=on`: generate clips, `narration.py prep` (`references/audio.md`).
-3. Sign in as the right role, then record:
-   `node $AVT/scripts/play_take.mjs --script <script> --base-url <url> --mode record --video <videos/lang/NN-slug.mp4 | .silent.mp4 when SOUND=on> --timings OUTPUT_DIR/.work/timings/<lang>/NN-slug.json --theme OUTPUT_DIR/.work/tour-config.json [--shots OUTPUT_DIR/screenshots/steps/<lang>/NN-slug] [--record-param record=1] --contact-sheet --contact-dir OUTPUT_DIR/.work/contact/<lang>`
-4. Check the take: `probe_videos.py`, `contact_sheet.py` plus agent-browser's
-   own contact sheet, looked at by eye: right element spotlighted on every
-   step, card fully visible and never over its target or result, counters
-   1..N with no gap, no dev surface, error, clipped text or wrong data. Card
-   text matches the script word for word (`verify_outputs.py` checks it). Any
-   problem: fix the cause, re-record the whole flow, recapture its step
-   screenshots. Note every discarded take and why.
-5. Accepted take → `make_vtt.py`, `narration.py mux` if `SOUND=on`,
-   `manifest_tool.py record`, ledger entry.
+## Stage 3 — Review round 1: find and fix (100x Core, Build, Polish)
 
-### Phase 4 — Route screenshots (100x Polish)
-One full-page screenshot per `COVERAGE.md` row (`references/deliverables.md`):
-overlay cleared, recording mode on, the role that really sees that state,
-realistic data, fonts and data settled; `desktop` always, `mobile` for front
-ends in `VIEWPORTS`, `dark` wherever a dark mode exists. Check dimensions, no
-dev surface, no clipped or missing text, no placeholder data, no spinner
-unless the state is `loading`. Never substitute another state's image; write
-the reason instead.
+Read `references/design-review.md` and `references/bug-gates.md`.
 
-### Phase 5 — Guides and index
-`make_guide.py` for every video; then `README.md` (index by role with version,
-duration, languages, links to video, guide and flow; retired and blocked flows
-listed apart; links to COVERAGE, BUGS, CHANGELOG, SKILLS_USED, manifest). Fill
-the timestamp column of `COVERAGE.md` from the final timings.
+1. **Core gate first.** Build the overlay config, shape its motion with
+   `emil-design-eng`, `animate` and `choreograph`, pass `review-animations`,
+   then carry one throwaway take end to end (record → probe → contact sheet →
+   captions → guide → mux and sync check if `SOUND=on`) to prove the pipeline
+   and choose Method A or B for step screenshots (`references/recording.md`).
+2. **Clean screen and data.** Hide every dev surface (dev indicators, error
+   overlays, devtools, debug toolbars, dev sign-in panels, flag panels,
+   preview banners); prefer the tool's own switch, then a recording-mode flag
+   that works only in non-production builds, then the overlay's `hide` list.
+   Seed realistic data (localhost: seed scripts, API or UI; production: only
+   the approved records, through the UI as the tutorial accounts). Capture
+   empty states first.
+3. **Screenshot every flow.** Rehearse every flow × viewport with its cards
+   (`play_take.mjs --mode rehearse --shots OUTPUT_DIR/.work/review/round-1/shots/<flow>`),
+   in parallel within the guard's browser slots, then build the sheet:
+   `python3 $AVT/scripts/review_sheet.py --out-dir OUTPUT_DIR --round 1 --lang <lang> --shots-root OUTPUT_DIR/.work/review/round-1/shots`.
+   Open `index.html` and look at every image.
+4. **Evaluate everything** on the sheet and in the app: routes, components,
+   forms, states and cards. In particular:
+   - a dropdown or select with no options → seed realistic values first;
+   - wrong validation (accepts bad input, rejects good input, unclear or
+     missing message) → fix it in the app;
+   - functional bugs (errors, failed requests, wrong data, broken redirects,
+     missing permission checks);
+   - AI slop by the impeccable criteria (`npx impeccable detect` on the source
+     and on each URL at both viewports, plus `/impeccable critique`);
+   - overlap, clipping, unclear text, usability problems, layout and visual
+     bugs (`visual_checks.js`, `break-ui`, `fix-layout-shift`, `interrupt-ui`);
+   - motion: run `remove-animations`, `improve-animations`,
+     `find-animation-opportunities`, `animate`, `animation-performance` in
+     that order, applying each one's fixes before starting the next, and ask
+     the human which opportunities to build before `animate`;
+   - every state (empty, loading, error, success, forbidden) and every card
+     well designed and readable.
+5. **Fix.** Log each finding in `BUGS.md`, fix it at the root through 100x
+   Build and Review (one fixer subagent per area, never two on the same
+   files), run the project's tests, lint and type checks, and re-check the
+   screen. High-risk fixes (schema migrations, auth, payments, product
+   decisions): mark the flow `blocked` with the reason and continue. On
+   production, fixes are made in the local code; a flow whose fix is not yet
+   deployed is `blocked: awaiting deploy` until the human deploys it.
 
-### Phase 6 — Review, finish, goal check (100x Review, Finish, Report)
-100x Review over all code changes, contact sheets and screenshots; fix every
-finding (a fix that changes a recorded screen re-records that flow). Run
-`learn-taste` to save the run's design corrections to `DESIGN.md`. Run
-`100x finish` (must exit 0). Then print `GOAL CHECK` and the final report,
-exactly as in `references/goal-check.md`.
+## Stage 4 — Review round 2: confirm, words, sound (100x Polish, Test)
+
+1. **Re-screenshot every flow** the same way into `round-2/shots` and build the
+   round-2 sheet. Every round-1 finding must be visibly gone and nothing new
+   broken. If something is still wrong, go back to Stage 3 for that flow.
+2. **Evaluate the step-by-step wording** on the sheet, per language with a
+   wording subagent: short, clear, one idea per card, says what to do and why,
+   uses the exact UI labels, no filler. `review_sheet.py` flags length,
+   sentence count and filler words; a human-quality read catches the rest.
+   Rewrite, then `validate_scripts.py --strict` on every script.
+3. **Final scripts and sound.** The step scripts are now final; they are the
+   single source for cards, captions, guides and narration. If `SOUND=on`,
+   generate one clip per card with the chosen provider (read its current API
+   docs first), then `narration.py prep` to normalise them and write each
+   clip's duration into the script so every card holds long enough
+   (`references/audio.md`).
+
+## Stage 5 — Record in HD (100x Build, Test)
+
+Before each recording session, run `check_apps.py` again: a dev server that
+died mid-run ruins takes. Then, for each flow × language × viewport, in
+data-dependency order, one take at a time:
+
+1. Sign in as the role that really performs the flow and record:
+   `node $AVT/scripts/play_take.mjs --script <script> --base-url <url> --mode record --video <videos/lang/NN-slug.mp4, or .silent.mp4 when SOUND=on> --timings OUTPUT_DIR/.work/timings/<lang>/NN-slug.json --theme OUTPUT_DIR/.work/tour-config.json [--shots OUTPUT_DIR/screenshots/steps/<lang>/NN-slug] [--record-param record=1] --contact-sheet --contact-dir OUTPUT_DIR/.work/contact/<lang>`
+2. Check the take: `probe_videos.py`, `contact_sheet.py` looked at by eye
+   (right element spotlighted on every step, card fully visible and never over
+   its target or result, counters 1..N, no dev surface, error, clipped text or
+   wrong data), card text word for word (`verify_outputs.py`). Any problem:
+   fix the cause and record the whole flow again. Note every discarded take.
+3. `SOUND=on`: `narration.py mux ... --sync-out OUTPUT_DIR/.work/sync/<lang>/NN-slug.json`.
+   It must print `SYNC OK`: each card's voice starts within 0.2 s of the card,
+   ends before the step's action and before the next card, so what is heard
+   always matches the spotlight on screen. Listen to at least one full video
+   per language end to end as well. A failed sync means the script's holds or
+   clips are wrong: fix them and record again, never shift the audio by hand.
+4. Accepted take → `make_vtt.py`, `manifest_tool.py record`, ledger entry.
+   Post-processing of accepted takes can run in parallel subagents while the
+   next take records only if the guard still allows it (light slots).
+5. On production, clean up every record the take created (approved cleanup
+   path) and log it.
+
+## Stage 6 — Deliver and hand over for review (100x Polish, Review, Finish, Report)
+
+1. **Route screenshots:** one per `COVERAGE.md` row, overlay cleared, as the
+   role that sees that state, `desktop` always, `mobile` where in
+   `VIEWPORTS`, `dark` where offered (`references/deliverables.md`).
+2. **Guides and index:** `make_guide.py` for every video, then `README.md`
+   (index by role with version, duration, languages, links), the timestamp
+   column of `COVERAGE.md`, `CHANGELOG.md`.
+3. **Review and finish:** 100x Review over every code change, sheet and
+   contact sheet; `learn-taste` to save the run's design corrections to
+   `DESIGN.md`; `100x finish` (must exit 0); then `GOAL CHECK` and the final
+   report exactly as in `references/goal-check.md`.
+4. **Hand over:** the videos are in `OUTPUT_DIR/videos/<lang>/`. List each one
+   with its duration, guide and contact sheet, open the folder for the human
+   (`open` on macOS, `xdg-open` on Linux), and ask them to watch and review.
+   Feedback on a video is a new round for that flow only: fix, re-record,
+   bump its version (`manifest_tool.py bump`), re-run the checks.
 
 ## Annotation spec (what every video must look like)
 
-Full spec and authoring rules: `references/discovery-and-flows.md` (scripts)
-and `references/recording.md` (overlay). The overlay already enforces most of it.
+Full spec: `references/discovery-and-flows.md` (scripts and copy) and
+`references/recording.md` (overlay). The overlay enforces most of it.
 
-- Each step: dimmed backdrop, spotlight cut-out around the ONE element the
-  step is about (few px padding, rounded corners), and a card anchored to it
-  with a pointer arrow showing a localised counter ("Step 3 of 9"), a title
-  (≤ 40 chars, what the step does) and an explanation (1-2 sentences, ≤ 160
-  chars, what to do and why, addressed to the viewer). No buttons on cards.
-- Opening card, centred: tutorial title, who it is for, what to prepare.
-  Closing card, centred: "Done" (localised), what was accomplished, what
-  happens next.
-- Per step: scroll target into view → spotlight + card → hold ≥ 2.5 s + 1 s
-  per 15 characters of card text (and ≥ narration clip + 0.5 s when
-  `SOUND=on`) → perform the action with spotlight and card visible → hold the
-  result ~1.5 s → move the spotlight to the next element, never to one off
-  screen.
-- Results and states are steps of their own: a validation message, a success
-  message, a status badge, a downloaded file each get a spotlight and card.
-- Moments outside the page (OS file picker, passkey prompt, a download
-  opening) get a centred numbered card just before them (`"centered": true`).
-- App typeface and tokens; card text ≥ 18 px desktop, ≥ 15 px mobile, strong
-  contrast; card on the side with most free space (above/below on mobile);
-  card and spotlight never clipped; pointer always above the overlay.
-- The script is the single source for cards, captions and guide steps; the
-  three match word for word.
+- Each step: dimmed backdrop, spotlight around the ONE element the step is
+  about, and a card anchored to it showing a localised counter ("Step 3 of
+  9"), a title (≤ 40 characters, what the step does) and an explanation (1-2
+  sentences, ≤ 160 characters, what to do and why). No buttons on cards.
+- Opening card, centred: title, who it is for, what to prepare. Closing card,
+  centred: "Done" (localised), what was accomplished, what happens next.
+- Per step: scroll into view → spotlight + card → hold ≥ 2.5 s + 1 s per 15
+  characters (and ≥ narration + 0.5 s) → act with spotlight and card visible →
+  hold the result ~1.5 s → move to the next element, never to one off screen.
+- Results and states are steps too: validation, success, a status badge, a
+  downloaded file. Moments outside the page get a centred card just before.
+- App typeface and tokens; text ≥ 18 px desktop, ≥ 15 px mobile; card never
+  covers its target or result, never clipped; pointer always visible.
+- Cards, captions, guide steps and narration come from one script and match
+  word for word.
 
 ## Versioning (summary)
 
-`manifest.json` indexes every flow: number, slug, title, status
+`manifest.json` indexes every flow: number (permanent), slug, title, status
 (`active`/`blocked`/`retired`), `MAJOR.MINOR.PATCH` version, roles, routes,
-source globs and their fingerprint, and per language × viewport the script
-hash, video path, SHA-256, duration, date, sound mode and TTS. MAJOR = steps
-added/removed/reordered or routes changed; MINOR = same steps, new take
-needed; PATCH = guide/caption/narration fix, no new take. Every bump adds a
-dated entry to the flow's changelog and `CHANGELOG.md` (`manifest_tool.py bump`).
-Update runs touch only changed and new flows and keep unchanged files
-byte-identical. Full rules: `references/versioning.md`.
+source globs and fingerprint, and per language × viewport the script hash,
+video path, SHA-256, duration, date, sound mode and TTS. MAJOR = steps or
+routes changed; MINOR = same steps, new take; PATCH = guide, caption or
+narration fix. Every bump adds a dated changelog entry. Update runs touch
+only changed and new flows. Full rules: `references/versioning.md`.
 
 ## Done means
 
-The run ends with `GOAL CHECK` (template and exact commands in
-`references/goal-check.md`), one line per item, PASS or FAIL, each followed by
-its proof:
+`GOAL CHECK` (template and commands in `references/goal-check.md`), one line
+per item, PASS or FAIL, each followed by its proof:
 
 1. `100x doctor` passes and `100x finish` exits 0.
-2. Every required emilkowalski skill installed and invoked at least once
-   (`SKILLS_USED.md` summary by skill and phase).
+2. Every required skill installed and invoked at least once (`SKILLS_USED.md`
+   summary by skill and stage).
 3. Flows in `manifest.json` = videos = guides = captions per language;
    manifest hashes match the files.
 4. `ffprobe` table: resolution, H.264, 30 fps; 0 audio streams (`SOUND=off`)
-   or exactly 1 with a video stream identical to the silent take (`SOUND=on`).
+   or exactly 1, video identical to the silent take and `SYNC OK` (`SOUND=on`).
 5. `BUGS.md` has zero open entries.
 6. `COVERAGE.md` has no row without video, timestamp and route screenshot or
    a written reason.
-7. The production build output contains no tour helper and no recording mode.
+7. Neither the production build output nor the live production pages contain
+   the tour helper or a recording mode.
 
-Then the final report. Never mark a line PASS without its output, and say
-plainly what could not be verified.
+Then the final report and the hand-over. Never mark a line PASS without its
+output, and say plainly what could not be verified.
 
 ## Reference files
 
 | File | Read it |
 |---|---|
-| `references/required-tooling.md` | Phase 0: 100x, emilkowalski skills (who does what), `/goal`, SKILLS_USED format |
-| `references/discovery-and-flows.md` | Phase 1: route/role/state discovery, flow grouping, step script format and copywriting |
-| `references/recording.md` | Phase 2-3: data, clean screen, recording mode, tour config, throwaway take, take procedure and checks |
-| `references/bug-gates.md` | Phase 3: functional and visual gates, BUGS.md entries, fixing loop, blocked flows |
-| `references/audio.md` | `SOUND=on` only |
+| `references/targets.md` | As soon as `TARGET` is known: localhost (all dev apps up) vs production (approved writes, tutorial accounts, cleanup, deploy-blocked flows) |
+| `references/parallel-work.md` | Stage 1: subagent roles per stage, resource guard, safe area, subagent brief template |
+| `references/required-tooling.md` | Stage 1: install and verify every tool and skill, when each skill must be used, SKILLS_USED format |
+| `references/discovery-and-flows.md` | Stage 1: route/role/state discovery, flows, PLAN.md, step script format and copywriting |
+| `references/design-review.md` | Stages 3-4: review rounds, impeccable AI-slop criteria, motion chain, break-ui / fix-layout-shift / interrupt-ui, forms and states, wording review |
+| `references/bug-gates.md` | Stage 3: functional and visual gates, BUGS.md entries, fixing loop, blocked flows |
+| `references/recording.md` | Stages 3-5: clean screen, recording mode, tour config, throwaway take, take procedure and checks |
+| `references/audio.md` | `SOUND=on`: keys, clip generation, HD audio, mux, sync table |
 | `references/versioning.md` | Manifest schema, version levels, update runs, archive |
-| `references/deliverables.md` | File layout and naming, Phase 4 route screenshots, Phase 5 guides and README |
+| `references/deliverables.md` | File layout and naming, route screenshots, guides and README |
 | `references/goal-check.md` | PROGRESS block, GOAL CHECK commands, final report template |
 | `references/agent-browser.md` | Verified agent-browser commands and gotchas |

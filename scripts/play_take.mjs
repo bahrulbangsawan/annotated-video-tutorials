@@ -292,6 +292,29 @@ const timings = {
 let recording = false;
 let tStopGlobal = 0;
 
+// The resting pointer must never sit on the card's text (common on mobile,
+// where the card sits right above the field the pointer just used). If it
+// does, glide it to the nearest free spot outside the card and the target.
+function keepPointerOffCard(targetSel) {
+  if (!pointer) return;
+  const r = evalJs(`const c=document.getElementById('__tour-card'); const t=document.querySelector(${JSON.stringify(targetSel || 'body')});
+    const a=c&&c.getBoundingClientRect(), b=t&&t.getBoundingClientRect();
+    return { card: a && {l:a.left,t:a.top,r:a.right,b:a.bottom}, target: b && {l:b.left,t:b.top,r:b.right,b:b.bottom} };`);
+  if (!r || !r.card) return;
+  const pad = 14;
+  const hit = (q, x, y) => q && x > q.l - pad && x < q.r + pad && y > q.t - pad && y < q.b + pad;
+  if (!hit(r.card, pointer.x, pointer.y)) return;
+  const [vw, vh] = SIZES[VIEWPORT];
+  const tg = r.target || r.card;
+  const cands = [
+    [tg.r + 28, (tg.t + tg.b) / 2], [tg.r - 24, tg.b + 30], [(tg.l + tg.r) / 2, tg.b + 34],
+    [r.card.r + 30, (r.card.t + r.card.b) / 2], [r.card.l - 30, (r.card.t + r.card.b) / 2],
+    [(r.card.l + r.card.r) / 2, r.card.b + 34], [(r.card.l + r.card.r) / 2, r.card.t - 34],
+  ].map(([x, y]) => [Math.round(Math.min(Math.max(x, 16), vw - 16)), Math.round(Math.min(Math.max(y, 16), vh - 16))]);
+  const free = cands.find(([x, y]) => !hit(r.card, x, y) && !hit(r.target, x, y));
+  if (free) glideTo(free[0], free[1]);
+}
+
 async function showCard(kind, card, n, total) {
   const t = Date.now();
   let res;
@@ -316,6 +339,7 @@ async function showCard(kind, card, n, total) {
     const counter = fill(script.labels?.step || 'Step {n} of {total}', { n, total });
     const payload = { id: card.id, target: card.target, counter, title: card.title, body: card.explanation, avoid: card.avoid || [], placement: card.placement || 'auto' };
     res = evalJs(`return await window.__tour.step(${JSON.stringify(payload)});`);
+    keepPointerOffCard(card.target);
   } else {
     const L = script.labels || {};
     let payload;
@@ -402,6 +426,7 @@ async function run() {
     ensureTour();
     const t = await showCard('step', s, n, total);
     await wait(holdMs(s));
+    const actionAt = (Date.now() - timings.t0) / 1000;
     const file = shot(n, s);
     await perform(s);
     ensureTour();
@@ -414,6 +439,7 @@ async function run() {
       id: s.id,
       start: (t - timings.t0) / 1000,
       end: (Date.now() - timings.t0) / 1000,
+      actionAt,
       screenshot: file,
       overlayWarnings: audit?.warnings || [],
       pageErrors: errs.length,
@@ -461,6 +487,7 @@ async function run() {
     for (const c of timings.cards) {
       c.start = +(c.start + offset).toFixed(3);
       c.end = +(c.end + offset).toFixed(3);
+      if (c.actionAt != null) c.actionAt = +(c.actionAt + offset).toFixed(3);
     }
     timings.clockOffset = +offset.toFixed(3);
     timings.duration = videoDur;

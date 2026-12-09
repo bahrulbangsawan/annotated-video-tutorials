@@ -1,0 +1,105 @@
+{
+  "flow": "01-estimate-subscription-revenue-mobile",
+  "lang": "en",
+  "viewport": "mobile",
+  "version": "1.0.0",
+  "role": "Visitor",
+  "startUrl": "/",
+  "labels": {
+    "step": "Step {n} of {total}",
+    "audience": "For:",
+    "prepare": "You need:",
+    "next": "Next:"
+  },
+  "opening": {
+    "title": "Estimate your subscription revenue",
+    "audience": "Owners of service businesses",
+    "prepare": "Your monthly price, average retention and new clients per month"
+  },
+  "steps": [
+    {
+      "id": "currency-idr",
+      "target": "#pricing-calculator label:has(input[value=IDR])",
+      "title": "Switch the currency to IDR",
+      "explanation": "Pick IDR to see every figure in rupiah. The example values convert for you.",
+      "action": {
+        "type": "click"
+      }
+    },
+    {
+      "id": "price",
+      "target": "div:has(> [id=\"_R_bmd56_\"])",
+      "title": "Enter your monthly price",
+      "explanation": "Type what one client pays you each month. Here it is a Rp 150.000 subscription.",
+      "action": {
+        "type": "type",
+        "text": "150000",
+        "clear": true,
+        "target": "[id=\"_R_bmd56_\"]"
+      }
+    },
+    {
+      "id": "retention",
+      "target": "div:has(> [id=\"_R_jmd56_\"])",
+      "title": "Set how long clients stay",
+      "explanation": "Enter how many months a client keeps paying on average. This example uses 24.",
+      "action": {
+        "type": "type",
+        "text": "24",
+        "clear": true,
+        "target": "[id=\"_R_jmd56_\"]"
+      }
+    },
+    {
+      "id": "new-clients",
+      "target": "div:has(> [id=\"_R_rmd56_\"])",
+      "title": "Add new clients per month",
+      "explanation": "Type how many clients you expect to win each month, here 25.",
+      "action": {
+        "type": "type",
+        "text": "25",
+        "clear": true,
+        "target": "[id=\"_R_rmd56_\"]"
+      }
+    },
+    {
+      "id": "lifetime-value",
+      "target": "#pricing-calculator dl > div:nth-child(1)",
+      "title": "Read the lifetime value",
+      "explanation": "One client is worth Rp 3.600.000: the monthly price times 24 months of retention.",
+      "action": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "projection",
+      "target": "#pricing-calculator figcaption",
+      "title": "Check the five-year projection",
+      "explanation": "This note sums up month 60: how many clients you have, your monthly revenue and our fee.",
+      "action": {
+        "type": "none"
+      }
+    }
+  ],
+  "closing": {
+    "title": "Done",
+    "summary": "You projected five years of revenue for a Rp 150.000 monthly subscription.",
+    "next": "Book a discovery call to plan how to reach these numbers."
+  },
+  "states": [
+    "Calculator recalculates as you type",
+    "Figures switch to rupiah"
+  ],
+  "onError": [
+    "Values outside the allowed range show the range under the field (for example 1–120 months)."
+  ],
+  "routes": [
+    {
+      "path": "/",
+      "screenshot": "screenshots/routes/app/_--filled--mobile.png"
+    }
+  ],
+  "prerequisites": [
+    "Nothing: the calculator is on the public home page"
+  ]
+}
