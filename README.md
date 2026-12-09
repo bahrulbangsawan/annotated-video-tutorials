@@ -20,7 +20,7 @@ npx skills add bahrulbangsawan/annotated-video-tutorials
 - [What you get](#what-you-get)
 - [How it works](#how-it-works) (stages, sequence diagram, what it creates and fixes, the loops)
 - [Requirements](#requirements)
-- [Installation](#installation) (`npx skills add bahrulbangsawan/annotated-video-tutorials`, [every agent](#works-with-every-agent), [API keys](#api-keys-for-narration))
+- [Installation](#installation) (`npx skills add bahrulbangsawan/annotated-video-tutorials`, [every agent](#works-with-every-agent), [updates](#updates), [API keys](#api-keys-for-narration))
 - [Quick start](#quick-start)
 - [Parameters](#parameters)
 - [Output](#output)
@@ -394,27 +394,52 @@ key: elevenlabs              PASS   set, from .env.local (gitignored) (length 51
 
 Restart your agent after installing skills so it loads them.
 
+### Updates
+
+Installing always gets the newest version: `npx skills add` downloads the current `main` from GitHub (use `npx skills@latest add …` to also get the newest installer).
+
+After that, the skill keeps itself up to date. At the start of every run the agent runs `scripts/self_update.py`, which:
+
+- for an `npx skills add` install, runs `npx skills@latest update annotated-video-tutorials -y` for the project (`-p`) or user-level (`-g`) install. The CLI compares the installed commit with GitHub and replaces the files only when there is a newer one;
+- for a `git clone` install, runs `git pull --ff-only`;
+- checks at most once every 12 hours, never while a take is recording, and never stops a run when you are offline;
+- prints `UPDATE: updated 2.0.0 -> 2.1.0` when it updated, and the agent re-reads the skill before going on.
+
+Turn it off with `AVT_AUTO_UPDATE=0` in your environment. Update by hand at any time:
+
+```bash
+npx skills@latest update annotated-video-tutorials        # or: python3 $AVT/scripts/self_update.py --force
+```
+
 ### API keys for narration
 
-Only needed with `SOUND=on`. You add the key yourself; the agent never asks for it in the chat and never prints it. It looks in three places, first match wins:
+Only needed with `SOUND=on`. **The agent uses the key but never sees it:** it never opens, prints or sources a file that holds it, and never asks you to paste it into the chat. One script, `keys.py`, stores it, checks it without showing it, and injects it into the voice provider's calls with any output masked.
 
-| # | Where | Example | Use it when |
-|---|---|---|---|
-| 1 | Your shell environment | `export ELEVENLABS_API_KEY=...` in `~/.zshrc`, then restart the agent | One key for everything |
-| 2 | The project's env file, **gitignored** | `ELEVENLABS_API_KEY=...` in `.env.local`, `.env.development.local`, `.env.development`, `.env` or `.dev.vars` (checked in that order) | Per-project keys; `.dev.vars` suits Cloudflare Workers projects |
-| 3 | A user file for every project and agent | `~/.config/annotated-video-tutorials/.env` | You don't want it in each project or your shell |
+When a run needs a key that isn't set yet, the agent asks you where to keep it:
 
-Gemini also accepts `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
+| Choice | File | Use it when |
+|---|---|---|
+| **Project env file** (default) | `.env.local` in the project, added to `.gitignore` (or `.env` / `.dev.vars` if the project uses one) | Only this project should use the key |
+| **Shared config** | `~/.config/annotated-video-tutorials/.env`, readable only by you (mode 600) | One key for every project and every agent on this machine |
 
-**Not inside the skill folder.** `npx skills add` and `skills update` overwrite it, each agent gets its own copy, and project installs (`.claude/skills/`, `.agents/skills/`) are often committed to git, which would publish the key.
+Then it collects the key without it entering the chat:
+
+- **In [T3 Code](https://github.com/pingdotgg/t3code)**, the agent calls T3 Code's `request_secret` tool, and a private card pops up asking for the key. You type it there and click **Save securely**. T3 Code hands the agent a private file it never reads, and `keys.py save --from-file` moves the value into the place you chose.
+- **In any other agent**, it asks you to run one command in your own terminal, with hidden input:
+
+  ```bash
+  python3 $AVT/scripts/keys.py save --provider elevenlabs --to project --prompt   # or --to shared, --provider gemini
+  ```
+
+A key you already have is picked up without asking. The lookup order is: your shell environment (`export ELEVENLABS_API_KEY=...`), then the project's `.env.local`, `.env.development.local`, `.env.development`, `.env`, `.dev.vars`, then the shared config. Gemini also accepts `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
 
 ```bash
 python3 $AVT/scripts/keys.py check --provider elevenlabs
-# ELEVENLABS_API_KEY: set, from .dev.vars (gitignored) (length 51; value not shown)
+# ELEVENLABS_API_KEY: set, from .env.local (gitignored) (value not shown)
 python3 $AVT/scripts/keys.py where          # every place it looks, which files exist, whether they are gitignored
 ```
 
-If the file holding the key is not gitignored, `check` warns and preflight fails. The agent calls the TTS provider through `keys.py run`, which injects the key into that one command and masks it as `****` in any output.
+**Never in the skill folder.** `npx skills add` and updates overwrite it, each agent gets its own copy, and project installs (`.claude/skills/`, `.agents/skills/`) are often committed to git, which would publish the key. If the file holding the key is not gitignored, `check` warns and preflight fails.
 
 ## Quick start
 
@@ -662,7 +687,8 @@ The skill's own tools, used by the agent during a run. You can also run them you
 | Script | What it does | Example |
 |---|---|---|
 | `scripts/preflight.sh` | Checks every required tool, skill and version | `bash $AVT/scripts/preflight.sh --sound on` |
-| `scripts/keys.py` | Finds the TTS key (environment, project `.env.local`/`.env`/`.dev.vars`, or `~/.config/annotated-video-tutorials/.env`) without printing it; runs provider calls with the key injected and masked | `python3 $AVT/scripts/keys.py check --provider elevenlabs` |
+| `scripts/self_update.py` | Updates the skill to the newest version at the start of a run (`npx skills update`, or `git pull` for a clone); at most every 12 h, `AVT_AUTO_UPDATE=0` to turn off | `python3 $AVT/scripts/self_update.py --force` |
+| `scripts/keys.py` | The only reader of the TTS key: `save` (from T3 Code's secret file or hidden input, into the project env file or the shared config), `check` and `where` without showing it, `run` to call the provider with the key injected and masked | `python3 $AVT/scripts/keys.py check --provider elevenlabs` |
 | `scripts/check_apps.py` | Proves every app answers; on localhost every dev port is listening. `--scan` lists listening ports | `python3 $AVT/scripts/check_apps.py --target localhost --app web=http://localhost:3000 --app api=http://localhost:4000/health` |
 | `scripts/resource_guard.py` | Keeps CPU and memory in a safe range while subagents work: a background monitor that sets a PAUSE flag, plus `wait`/`slots` per kind of work | `python3 $AVT/scripts/resource_guard.py status` |
 | `scripts/review_sheet.py` | Builds the round 1 and round 2 review sheets: step screenshots beside card text, with wording checks | `python3 $AVT/scripts/review_sheet.py --out-dir tutorials --round 1 --lang en --shots-root …` |

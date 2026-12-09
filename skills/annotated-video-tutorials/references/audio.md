@@ -34,22 +34,47 @@ proves it. Nothing below applies.
    -16 LUFS integrated, true peak below -1.5 dB. Listen to one clip per voice
    before generating the rest: clean start and end, no clicks, no robotic
    artefacts, names and numbers pronounced right.
-5. **The human sets the key, in one of three places** (first match wins):
-   1. their shell environment (`export ELEVENLABS_API_KEY=...` in the shell
-      profile, then restart the agent);
-   2. the project's env file, gitignored: `.env.local`,
-      `.env.development.local`, `.env.development`, `.env` or `.dev.vars`
-      (Cloudflare Workers projects already use `.dev.vars`);
-   3. `~/.config/annotated-video-tutorials/.env`, shared by every project and
-      every agent.
+5. **The key: you use it, you never see it.** Never open, `cat`, `grep`,
+   `head`, `source`, diff or upload an env file or the shared key file, never
+   `echo` the variable, never pass it on a command line, and never copy it
+   into a note, ledger, task brief or subagent prompt. Every read goes through
+   `keys.py`, which prints neither the value nor its length; every provider
+   call goes through `keys.py run` (above).
+
+   **Setting it up** (only when `SOUND=on`):
+
+   1. `python3 $AVT/scripts/keys.py check --provider <p>`. Found: done, ask
+      nothing.
+   2. Missing: ask in the intake where to keep it (default first):
+      - **Project env file**: `.env.local` in this project, gitignored (or
+        `.env`, `.dev.vars` if the project already uses one). Only this
+        project uses it.
+      - **Shared config**: `~/.config/annotated-video-tutorials/.env`, mode
+        600. Every project and every agent on this machine uses it.
+   3. Get the value from the human without it entering the chat:
+      - **T3 Code** (the agent has T3 Code's `request_secret` tool): call
+        `request_secret` with `delivery: "file"` and a label such as
+        "ElevenLabs API key (for tutorial narration)". The user types it into
+        T3 Code's private card; you get the path of an owner-only file. Do not
+        read that file. Store it with
+        `python3 $AVT/scripts/keys.py save --provider <p> --to <project|shared> --from-file <path>`.
+        Declined: say narration is blocked, offer `SOUND=off`, and do not ask
+        again in chat.
+      - **Any other agent with a secret-input tool**: the same, with that
+        tool's file or environment delivery.
+      - **Otherwise**: ask the human to run, in their own terminal (input is
+        hidden): `python3 <AVT>/scripts/keys.py save --provider <p> --to <project|shared> --prompt`
+        (print the full path), then tell you when it is done.
+   4. `keys.py check` again; it must say `set` (and `gitignored` for a
+      project file).
+
+   If the human pastes a key into the chat anyway: do not repeat, store or
+   use it; tell them chat history keeps it, ask them to revoke it and create a
+   new one, and use step 3 for the new key.
 
    Never inside this skill's folder: `npx skills add` and `skills update`
    overwrite it, each agent has its own copy, and project installs
-   (`.claude/skills`, `.agents/skills`) are often committed. Never ask them to
-   paste the key into the chat. Check with
-   `python3 $AVT/scripts/keys.py check --provider elevenlabs`: it says where
-   the key was found and warns when that file is not gitignored, without
-   printing the value. `keys.py where` lists every place it looks.
+   (`.claude/skills`, `.agents/skills`) are often committed.
 
 ## Steps
 

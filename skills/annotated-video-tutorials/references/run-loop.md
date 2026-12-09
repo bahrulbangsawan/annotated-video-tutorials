@@ -32,6 +32,7 @@ or just "defaults":
 | 1 | Localhost or production? (production: URL and one tutorial account per role) | localhost |
 | 2 | Languages? | the app's default locale |
 | 3 | Sound: off, or narration with ElevenLabs or Gemini? | off |
+| 3b | Only if sound is on and `keys.py check` finds no key: keep the key in this project's env file (`.env.local`, gitignored) or in the shared config for every project (`~/.config/annotated-video-tutorials/.env`)? | project env file |
 | 4 | Viewports? | desktop; plus mobile for a responsive end-user UI |
 | 5 | Scope: all flows, or named features? | all (update run: the impact list) |
 | 6 | Anything that must or must not appear? | nothing extra |

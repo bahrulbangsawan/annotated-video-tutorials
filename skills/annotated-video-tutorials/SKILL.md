@@ -1,6 +1,9 @@
 ---
 name: annotated-video-tutorials
 description: Records annotated HD video tutorials of a web app's user flows with agent-browser, product-tour style (dimmed page, spotlight on the element in use, a written card per step, optional synced narration). Works on localhost or production for every role and language. It plans every flow for approval, fixes bugs and AI slop before recording, then delivers videos, step and route screenshots, captions, guides and a coverage matrix, with timestamped history. When the app changes, it reads the git commits and re-records only the flows and screenshots the change touches, or all of them when a global navbar, sidebar or layout changed. Use it whenever someone wants tutorial, walkthrough, how-to, onboarding, training or demo videos of their app, a video user manual, screenshots of every page and state, or to update tutorials, screenshots or recordings after a feature or UI change, in any language (e.g. "buat video tutorial untuk semua alur aplikasi"). Not for editing existing footage or making marketing films.
+metadata:
+  version: "2.0.0"
+  repository: https://github.com/bahrulbangsawan/annotated-video-tutorials
 ---
 
 # Annotated Video Tutorials for Every User Flow
@@ -30,6 +33,13 @@ this file fully once, then open each reference when its stage starts.
 ## Start or resume
 
 Before any action, and again after every context compaction:
+
+- **Update first**, unless a take is recording:
+  `python3 $AVT/scripts/self_update.py`. It installs the newest version from
+  GitHub when there is one (at most one check per 12 hours; `AVT_AUTO_UPDATE=0`
+  turns it off) and never stops the run when offline. If it prints
+  `UPDATE: updated`, re-read this file before doing anything else. Write the
+  version it prints in the ledger header.
 
 - `OUTPUT_DIR/.work/LEDGER.md` exists and the run is not delivered: you are
   resuming. Read its header, Decisions, feedback inbox and last two entries,
@@ -111,6 +121,7 @@ them by absolute path from the project root. Keep working files in
 
 | File | Use |
 |---|---|
+| `scripts/self_update.py` | Start of every run: update this skill to the latest release (`npx skills update`, or `git pull` for a clone). |
 | `scripts/preflight.sh` | Stage 1 proof of every tool, skill and version. |
 | `scripts/keys.py` | `SOUND=on`: finds the TTS key (environment, then the project's `.env.local`, `.env`, `.dev.vars`, then `~/.config/annotated-video-tutorials/.env`) without printing it; `check`, `where`, and `run -- <cmd>` to call the provider with the key injected and masked. |
 | `scripts/check_apps.py` | Stage 1 and before every recording session: every app answers; on localhost every dev port is listening (`--scan` lists listening ports to find apps you missed). |
@@ -207,9 +218,11 @@ Safe area, slot costs and how to brief subagents: `references/parallel-work.md`.
     screenshot and recording start (`play_take.mjs` does this).
 14. **No git commits** unless the human asks. Fixes stay uncommitted and are
     listed in the final report. Skip any 100x step that would commit or push.
-15. **Secrets stay secret.** Never print, log or write an API key or password.
-    The human puts keys in their environment themselves; you only check that
-    they are set.
+15. **Secrets stay secret, even from you.** Never print, log or write an API
+    key or password, and never open, cat, grep or source a file that holds
+    one (`.env*`, `.dev.vars`, the shared key file, a `request_secret` file).
+    `keys.py` is the only reader: it stores keys, checks them without showing
+    them, and injects them into provider calls with the output masked.
 16. **No open questions at a gate.** When something is unclear, decide with a
     sensible default, write the decision and its reason into the plan, and let
     the human override it. The human should only ever have to say yes, or say
@@ -266,13 +279,14 @@ At the end of every stage print a `PROGRESS` block (template in
 3. **Intake**: one message, every open parameter with its default
    (`references/run-loop.md`). Then the dependent follow-up only if
    needed: the production URL(s) and one tutorial account per role
-   (`references/targets.md`), and, for sound, run
-   `python3 $AVT/scripts/keys.py check --provider <elevenlabs|gemini>`. If it
-   is missing, show the human its three options (shell profile, the project's
-   gitignored `.env.local` / `.env` / `.dev.vars`, or
-   `~/.config/annotated-video-tutorials/.env` for every project) and let them
-   add it themselves. Never a file inside this skill's folder: updates
-   overwrite it and project installs are often committed to git.
+   (`references/targets.md`), and, for sound, the TTS key
+   (`references/audio.md` step 5): `keys.py check`; if missing, ask whether
+   to keep it in the **project env file** (`.env.local`, gitignored) or the
+   **shared config** (`~/.config/annotated-video-tutorials/.env`), then get
+   it through T3 Code's `request_secret` card (`delivery: "file"`) and
+   `keys.py save --from-file`, or have the human run `keys.py save --prompt`
+   in their own terminal. You use the key only through `keys.py run`: never
+   read, print or source a file that holds it.
 4. **Bring the target up.** `localhost`: find every dev app of the project
    (web, admin, API, auth, workers, mail catcher for OTP or magic links,
    storybook if a flow uses it), start each the way the project documents,

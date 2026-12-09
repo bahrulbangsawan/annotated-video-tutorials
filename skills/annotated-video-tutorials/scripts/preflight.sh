@@ -21,6 +21,7 @@ FAIL=0
 row() { printf '%-28s %-6s %s\n' "$1" "$2" "$3"; [ "$2" = "FAIL" ] && FAIL=1; return 0; }
 
 echo "== preflight $(date -u '+%Y-%m-%dT%H:%M:%SZ') in $(pwd) (agent: $AGENT)"
+row "annotated-video-tutorials" PASS "$(cat "$(cd "$(dirname "$0")/.." && pwd)/VERSION" 2>/dev/null || echo unknown)"
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 # every skills folder the common agents use, project first
 SKILL_DIRS="./.claude/skills ./.agents/skills ./.windsurf/skills ./.omp/skills ./skills $CFG/skills $HOME/.agents/skills $HOME/.codex/skills $HOME/.cursor/skills $HOME/.pi/agent/skills $HOME/.omp/agent/skills"

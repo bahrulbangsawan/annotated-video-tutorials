@@ -21,6 +21,18 @@ each agent gets its own copy, and project installs (.claude/skills, .agents/skil
       not expand $ELEVENLABS_API_KEY.
   keys.py where
       prints the search order with which files exist (no values).
+  keys.py save --provider elevenlabs --to project|shared [--project .] [--file .env.local]
+               (--from-file <path> | --prompt)
+      stores the key where the human chose, without it ever passing through the agent:
+        --from-file  a file holding only the value, e.g. the owner-only file T3 Code's
+                     request_secret (delivery "file") returns; read here, never printed
+        --prompt     hidden terminal input (getpass); the human runs this themselves
+      --to project  writes NAME=value into the project env file (default .env.local;
+                    the line is replaced if it exists), and adds that file to .gitignore
+      --to shared   writes into ~/.config/annotated-video-tutorials/.env with mode 600
+
+The agent never opens, cats, greps, sources or diffs these files, and never echoes the
+variable: every read goes through this script, which prints no value and no length.
 """
 import argparse
 import os
@@ -102,7 +114,7 @@ def cmd_check(a):
         note = "  WARNING: this file is NOT gitignored; add it to .gitignore before any commit"
     elif ign is True:
         note = " (gitignored)"
-    print(f"{name}: set, from {src}{note} (length {len(val)}; value not shown)")
+    print(f"{name}: set, from {src}{note} (value not shown)")
     return 0
 
 
@@ -123,6 +135,70 @@ def cmd_run(a):
     sys.stdout.buffer.write(p.stdout.replace(secret, b"****"))
     sys.stderr.buffer.write(p.stderr.replace(secret, b"****"))
     return p.returncode
+
+
+def write_var(path, name, value):
+    """Set NAME=value in an env file, keeping every other line as it is."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    out, done = [], False
+    for ln in lines:
+        m = LINE.match(ln)
+        if m and m.group(1) == name and not ln.lstrip().startswith("#"):
+            if not done:
+                out.append(f"{name}={value}")
+                done = True
+            continue
+        out.append(ln)
+    if not done:
+        out.append(f"{name}={value}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+
+
+def ensure_ignored(project, path):
+    ign = gitignored(project, path)
+    if ign is False:
+        gi = project / ".gitignore"
+        rel = path.relative_to(project).as_posix()
+        text = gi.read_text(encoding="utf-8") if gi.exists() else ""
+        gi.write_text(text + ("" if text.endswith("\n") or not text else "\n") + rel + "\n", encoding="utf-8")
+        return f"added {rel} to .gitignore"
+    return "gitignored" if ign else "not a git repository"
+
+
+def cmd_save(a):
+    name = NAMES[a.provider][0]
+    if a.from_file:
+        src = Path(a.from_file).expanduser()
+        try:
+            value = src.read_text(encoding="utf-8").strip()
+        except OSError as e:
+            print(f"cannot read the secret file: {e.strerror}", file=sys.stderr)
+            return 1
+    elif a.prompt:
+        import getpass
+        value = getpass.getpass(f"{name} (input hidden): ").strip()
+    else:
+        print("give --from-file <path> or --prompt", file=sys.stderr)
+        return 2
+    if not value or "\n" in value:
+        print("no value saved: empty, or more than one line", file=sys.stderr)
+        return 1
+    project = Path(a.project).resolve()
+    if a.to == "shared":
+        dest = user_file()
+        write_var(dest, name, value)
+        os.chmod(dest.parent, 0o700)
+        where = f"{str(dest).replace(str(Path.home()), '~')} (mode 600)"
+    else:
+        dest = project / a.file
+        write_var(dest, name, value)
+        where = f"{a.file} ({ensure_ignored(project, dest)})"
+    del value
+    print(f"{name}: saved to {where} (value not shown)")
+    return 0
 
 
 def cmd_where(a):
@@ -153,10 +229,19 @@ def main():
     s.add_argument("--provider", choices=list(NAMES), required=True)
     s.add_argument("--project", default=".")
     s.add_argument("cmd", nargs=argparse.REMAINDER)
+    s = sub.add_parser("save")
+    s.add_argument("--provider", choices=list(NAMES), required=True)
+    s.add_argument("--to", choices=["project", "shared"], required=True)
+    s.add_argument("--project", default=".")
+    s.add_argument("--file", default=".env.local", choices=PROJECT_FILES,
+                   help="project env file to write (default .env.local)")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--from-file")
+    g.add_argument("--prompt", action="store_true")
     s = sub.add_parser("where")
     s.add_argument("--project", default=".")
     a = ap.parse_args()
-    return {"check": cmd_check, "run": cmd_run, "where": cmd_where}[a.cmd_name](a)
+    return {"check": cmd_check, "run": cmd_run, "save": cmd_save, "where": cmd_where}[a.cmd_name](a)
 
 
 if __name__ == "__main__":
