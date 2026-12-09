@@ -18,14 +18,20 @@ Paths stored in the manifest are relative to OUTPUT_DIR. Run from the project ro
 
   # version bump with dated changelog entries (manifest, CHANGELOG.md, flows/NN-slug.md)
   manifest_tool.py bump --out-dir tutorials --flow 03-add-user --level minor \
-      --change "Users table gained a Status column" --rerecorded "en desktop take"
+      --change "Users table gained a Status column (a0bfe15)" --rerecorded "en desktop take" \
+      --run 20261209T143012Z--a0bfe15
 """
 import argparse
 import hashlib
 import json
 import subprocess
 import sys
-from datetime import date
+from datetime import datetime, timezone
+
+
+def now_z():
+    """TIMESTAMPZ: ISO 8601 UTC, e.g. 2026-12-09T14:30:12Z."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 from pathlib import Path
 
 
@@ -74,7 +80,7 @@ def load(out_dir):
 
 
 def save(p, m):
-    m["updatedAt"] = date.today().isoformat()
+    m["updatedAt"] = now_z()
     p.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -115,7 +121,7 @@ def cmd_record(a):
         "video": rel(video),
         "sha256": sha256(video),
         "duration": duration(video),
-        "recordedAt": date.today().isoformat(),
+        "recordedAt": now_z(),
         "sound": a.sound,
         "tts": None,
         "captions": f"captions/{a.lang}/{a.flow}.vtt",
@@ -186,12 +192,14 @@ def cmd_bump(a):
     old = f.get("version", "1.0.0")
     new = bump_version(old, a.level)
     f["version"] = new
-    today = date.today().isoformat()
-    entry = {"date": today, "version": new, "level": a.level, "change": a.change, "rerecorded": a.rerecorded or "nothing"}
+    today = now_z()
+    entry = {"date": today, "version": new, "level": a.level, "change": a.change, "rerecorded": a.rerecorded or "nothing",
+             "run": a.run}
     f.setdefault("changelog", []).append(entry)
     save(p, m)
     fid = f"{int(f['number']):02d}-{f['slug']}"
-    line = f"- {today} · {fid} {old} → {new} ({a.level}): {a.change}. Re-recorded: {a.rerecorded or 'nothing'}."
+    run = f" Run: [{a.run}](history/{a.run}/COMPARE.md)." if a.run else ""
+    line = f"- {today} · {fid} {old} → {new} ({a.level}): {a.change}. Re-recorded: {a.rerecorded or 'nothing'}.{run}"
     cl = Path(a.out_dir) / "CHANGELOG.md"
     text = cl.read_text(encoding="utf-8") if cl.exists() else "# Changelog\n\n"
     cl.write_text(text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
@@ -232,6 +240,7 @@ def main():
     s.add_argument("--level", choices=["major", "minor", "patch"], required=True)
     s.add_argument("--change", required=True)
     s.add_argument("--rerecorded")
+    s.add_argument("--run", help="history run id (history.py start), linked from the changelog")
     a = ap.parse_args()
     {"fingerprint": cmd_fingerprint, "refresh-fingerprint": cmd_refresh, "record": cmd_record,
      "diff": cmd_diff, "bump": cmd_bump}[a.cmd](a)

@@ -13,7 +13,7 @@ import argparse
 import json
 import os
 import subprocess
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
 LABELS = {
@@ -82,7 +82,7 @@ def main():
     flow_md = root / "flows" / f"{flow_base}.md"
     shots = root / "screenshots" / "steps" / lang / flow
 
-    version, recorded = s.get("version", "1.0.0"), date.today().isoformat()
+    version, recorded = s.get("version", "1.0.0"), datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if a.manifest and Path(a.manifest).exists():
         m = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
         for f in m.get("flows", []):

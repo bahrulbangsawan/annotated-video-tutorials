@@ -11,5 +11,8 @@
     "scope": "all",
     "keepOldVersions": "no"
   },
+  "lastRun": null,
+  "global": { "sources": [] },
+  "routes": [],
   "flows": []
 }

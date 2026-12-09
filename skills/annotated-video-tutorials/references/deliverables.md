@@ -19,7 +19,8 @@ audio/<lang>/NN-slug/SS.wav              (only when SOUND=on)
 screenshots/
   routes/<app>/<route-slug>--<state>--<viewport>.png
   steps/<lang>/NN-slug/SS-<step-slug>.png
-archive/                                 (only when KEEP_OLD_VERSIONS=yes)
+history/                                 index.json, HISTORY.md, <TIMESTAMPZ>--<sha>/ per run
+                                         (before/, compare/, run.json, IMPACT.md, COMPARE.md)
 .work/                                   timings, contact sheets, evidence, rehearsal output, tour-config.json
 ```
 

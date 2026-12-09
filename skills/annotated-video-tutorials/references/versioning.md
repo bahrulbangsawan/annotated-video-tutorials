@@ -62,25 +62,41 @@ which adds a dated entry to the manifest, `CHANGELOG.md` and the flow's own
 
 ## Update run (a manifest exists)
 
-1. Rescan routes and sources (Stage 1 discovery again; the update plan still goes through the Stage 2 approval gate). Then
-   `python3 $AVT/scripts/manifest_tool.py diff --out-dir $OUT` and add
-   anything named in `SCOPE`.
-2. Classify every flow and print the table:
-   - **unchanged**: fingerprint equal, not in SCOPE.
-   - **changed**: fingerprint differs or in SCOPE. Decide MAJOR/MINOR/PATCH
-     by comparing the flow's steps and routes with the app now.
-   - **new**: a new route or feature → a new flow (next free number) or new
-     steps in an existing flow (MAJOR).
-   - **retired**: the feature is gone (`missing-sources` in diff and confirmed
-     in the app) → status `retired`, kept in manifest and README.
-3. Touch only changed and new flows: flow definition, script, take, step
-   screenshots, captions, audio, guide, affected route screenshots. Files of
-   unchanged flows must keep their hashes: run `manifest_tool.py diff` again
-   at the end and print it; unchanged flows show no hash mismatch.
-4. Replaced media: delete it, or when `KEEP_OLD_VERSIONS=yes` move it to
-   `archive/NN-slug/vX.Y.Z/` (old version) before writing the new files.
-   Retired flows are marked in manifest and README, never silently removed.
-5. Update `COVERAGE.md`, `README.md`, `manifest.json`, `CHANGELOG.md`.
-6. Required skills, both bug gates and GOAL CHECK apply unchanged, limited to
-   the touched flows. The final report lists unchanged, changed, new and
-   retired flows with old → new versions.
+Never start from zero. Full procedure, the TIMESTAMPZ history layout and how
+impact is decided: `references/history-and-updates.md`. In short:
+
+1. `history.py start` opens a run `history/<TIMESTAMPZ>--<sha>/`.
+2. `impact.py` reads the git commits since `manifest.json` `lastRun`, follows
+   imports from every changed file, and classifies each flow and route:
+   `changed-global` (a navbar, sidebar, layout, theme or other global
+   component changed: refresh every flow and route that shows it),
+   `changed-shared`, `changed-direct`, `verify` (recapture, compare, re-record
+   only on a real difference), `unchanged`, `missing-sources` (retire
+   candidate). `manifest_tool.py diff` still reports edited scripts and hash
+   mismatches.
+3. The update plan (impact in plain words, refreshed vs kept, version bumps)
+   goes through the Stage 2 gate.
+4. Touch only refreshed and new flows. `history.py stash` every file before
+   writing its new version; files of unchanged flows keep their hashes (run
+   `manifest_tool.py diff` again at the end and print it).
+5. `history.py compare` (before | after images), `manifest_tool.py bump` per
+   refreshed flow naming the commits and the run id, `history.py close`
+   (`--prune-media` when `KEEP_OLD_VERSIONS=no`). Retired flows are marked in
+   the manifest and README, never silently removed.
+6. Required skills, both review rounds and GOAL CHECK apply unchanged, limited
+   to the touched flows. The final report lists the run id, unchanged,
+   changed, new and retired flows with old → new versions, and links
+   `history/<run>/COMPARE.md`.
+
+## Manifest fields for impact
+
+```json
+"lastRun": { "commit": "9450e41…", "at": "2026-12-09T14:30:12Z", "run": "20261209T143012Z--9450e41" },
+"global": { "sources": ["src/components/layout/**", "src/components/Navbar.tsx", "src/app/globals.css"] },
+"routes": [ { "app": "app", "path": "/settings/users", "sources": ["src/app/settings/users/**"],
+              "usesGlobal": true, "screenshots": ["screenshots/routes/app/_settings_users--filled--desktop.png"] } ]
+```
+
+Per flow, `"usesGlobal": false` marks a flow whose screens do not show the
+global shell (full-screen sign-in, print view), so a navbar change does not
+re-record it. Write `global` and `routes` in Stage 1 of the first run.

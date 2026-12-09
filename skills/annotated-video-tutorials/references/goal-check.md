@@ -93,6 +93,9 @@ Plan: approved at v<n> after <k> revision rounds · decisions the human changed:
 Required skills: 100x <version/commit> · agent-browser <version> · impeccable <version> · emilkowalski/skills <commit> · Claude Code <version> · /goal active: yes|no
 Skill usage: <SKILLS_USED.md summary>
 Run type: first | update — unchanged […], changed [NN old→new], new [...], retired [...]
+History: run <TIMESTAMPZ>--<sha> · commits <n> · global components changed [...] · files replaced <n> · history/<run>/COMPARE.md
+Critics (eyeballed): median per dimension per flow, calibration offset [none | -N from the human's rating]
+Measured vs eyeballed: every number above labelled; checks not run listed as "not measured"
 Tools installed during preflight: …
 agent-browser flag substitutions: … (or none)
 Counts: flows … · videos … · steps … · route screenshots … · step screenshots … · size on disk `du -sh OUTPUT_DIR`

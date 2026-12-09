@@ -10,14 +10,21 @@ proves it. Nothing below applies.
    language support, output format and sample rate. Print the doc URL and the
    model/voice you chose.
    - `elevenlabs`: key in `ELEVENLABS_API_KEY`.
-   - `gemini`: Gemini text-to-speech, key in `GEMINI_API_KEY`. If it returns
+   - `gemini`: Gemini text-to-speech, key in `GEMINI_API_KEY` (or
+     `GOOGLE_API_KEY`). If it returns
      raw PCM, wrap it with the documented sample rate, e.g.
      `ffmpeg -f s16le -ar <rate> -ac 1 -i clip.pcm clip.wav`.
 2. **Missing key or an auth/quota failure → stop and ask.** Never switch
    provider or fall back to silent on your own. Never print, log or write a
-   key to any file: read it from the environment inside the request only
-   (e.g. `-H "xi-api-key: $ELEVENLABS_API_KEY"`), and never echo the command
-   with the value expanded.
+   key to any file. Make every provider call through `keys.py run`, which
+   injects the key from wherever the human put it and masks it in the output;
+   single quotes keep your own shell from expanding it:
+
+   ```bash
+   python3 $AVT/scripts/keys.py run --provider elevenlabs -- sh -c \
+     'curl -sS -X POST "<endpoint from the docs>" -H "xi-api-key: $ELEVENLABS_API_KEY" \
+      -H "Content-Type: application/json" -d @OUTPUT_DIR/.work/tts/03-01.json -o OUTPUT_DIR/audio/en/03-add-user/01.raw'
+   ```
 3. **One voice and one model per language** for all its videos. Default
    voice: the provider's default for that language unless `TTS_VOICE` names one.
    The voice is written in `PLAN.md` and approved with it.
@@ -27,10 +34,22 @@ proves it. Nothing below applies.
    -16 LUFS integrated, true peak below -1.5 dB. Listen to one clip per voice
    before generating the rest: clean start and end, no clicks, no robotic
    artefacts, names and numbers pronounced right.
-5. **The human sets the key.** Ask them to export it in their shell profile
-   or add it to a gitignored env file themselves (check with
-   `git check-ignore <file>`); never ask them to paste it into the chat.
-   Check presence only: `[ -n "$ELEVENLABS_API_KEY" ] && echo set || echo missing`.
+5. **The human sets the key, in one of three places** (first match wins):
+   1. their shell environment (`export ELEVENLABS_API_KEY=...` in the shell
+      profile, then restart the agent);
+   2. the project's env file, gitignored: `.env.local`,
+      `.env.development.local`, `.env.development`, `.env` or `.dev.vars`
+      (Cloudflare Workers projects already use `.dev.vars`);
+   3. `~/.config/annotated-video-tutorials/.env`, shared by every project and
+      every agent.
+
+   Never inside this skill's folder: `npx skills add` and `skills update`
+   overwrite it, each agent has its own copy, and project installs
+   (`.claude/skills`, `.agents/skills`) are often committed. Never ask them to
+   paste the key into the chat. Check with
+   `python3 $AVT/scripts/keys.py check --provider elevenlabs`: it says where
+   the key was found and warns when that file is not gitignored, without
+   printing the value. `keys.py where` lists every place it looks.
 
 ## Steps
 

@@ -54,6 +54,8 @@ def wording(step, lang):
         flags.append("exclamation mark")
     if re.search(r"[\U0001F300-\U0001FAFF]", t + e):
         flags.append("emoji")
+    if "\u2014" in t + e or " - " in t + " " + e:
+        flags.append("dash as punctuation (use a comma, colon or full stop)")
     return flags
 
 

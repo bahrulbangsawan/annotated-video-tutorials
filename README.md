@@ -1,10 +1,14 @@
 # Annotated Video Tutorials
 
-**A Claude Code skill that records an annotated HD video tutorial for every user flow and every role of your web app, then writes the guides, captions, screenshots and coverage report to go with them.**
+**An agent skill for Claude Code, Codex, Cursor, pi, omp and other coding agents that records an annotated HD video tutorial for every user flow and every role of your web app, then writes the guides, captions, screenshots and coverage report to go with them.**
 
 Each video plays like a product tour. The page dims, the element in use sits in a spotlight, and a short card explains what to do and why. A viewer with the sound off who has never seen the app can follow every step.
 
 ![Preview: the Growthacker revenue calculator, step 2 of 6, with the price field in a spotlight and its explanation card](docs/images/preview-calculator-desktop.gif)
+
+```bash
+npx skills add bahrulbangsawan/annotated-video-tutorials
+```
 
 *Recorded by this skill on [growthacker.id](https://growthacker.id). See the [live example](#live-example-growthackerid) for the full videos, guides and reports.*
 
@@ -16,7 +20,7 @@ Each video plays like a product tour. The page dims, the element in use sits in 
 - [What you get](#what-you-get)
 - [How it works](#how-it-works) (stages, sequence diagram, what it creates and fixes, the loops)
 - [Requirements](#requirements)
-- [Installation](#installation)
+- [Installation](#installation) (`npx skills add bahrulbangsawan/annotated-video-tutorials`, [every agent](#works-with-every-agent), [API keys](#api-keys-for-narration))
 - [Quick start](#quick-start)
 - [Parameters](#parameters)
 - [Output](#output)
@@ -27,6 +31,7 @@ Each video plays like a product tour. The page dims, the element in use sits in 
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Repository layout](#repository-layout)
+- [Credits](#credits)
 
 ---
 
@@ -271,8 +276,8 @@ flowchart TB
     M2 -->|calm 3 times| M4[Lift PAUSE] --> M1
   end
   subgraph L5["Update loop (later runs)"]
-    U1[Fingerprint sources] --> U2{Flow changed?}
-    U2 -->|yes| U3[Re-review, re-record, bump version]
+    U1[Commits since last run,<br/>impact through imports] --> U2{Touches this flow?<br/>or a global navbar/sidebar?}
+    U2 -->|yes| U3[Stash old files in history,<br/>re-record, bump version]
     U2 -->|no| U4[Keep files byte-identical]
   end
   L1 --> L2 --> L3 --> R[GOAL CHECK + your review]
@@ -287,17 +292,17 @@ When you ask for mobile, the same flows are recorded at 390x844. Cards sit above
 
 | Requirement | Version | Check |
 |---|---|---|
-| [Claude Code](https://docs.claude.com/en/docs/claude-code) | 2.1.139+ (for `/goal`) | `claude --version` |
+| An AI coding agent with a shell: Claude Code, Codex, Cursor, pi, omp, OpenCode, Gemini CLI, GitHub Copilot, Windsurf, Cline, Amp, … ([details](#works-with-every-agent)) | — | — |
 | Node.js | 22+ | `node --version` |
 | Python | 3.9+ | `python3 --version` |
 | [agent-browser](https://www.npmjs.com/package/agent-browser) + its Chrome | tested on 0.43.0 | `agent-browser --version` |
 | ffmpeg and ffprobe, built with libx264 | tested on 9.0 | `ffmpeg -version` |
-| [100x skill](https://github.com/DeadInternetStudios/100x-engineer-skill) | latest | `100x doctor` |
-| [emilkowalski/skills](https://github.com/emilkowalski/skills), all of them | latest | listed in Claude Code's skills |
+| [emilkowalski/skills](https://github.com/emilkowalski/skills), all of them | latest | `preflight.sh` |
 | [impeccable](https://impeccable.style) (AI-slop detector, design system) | latest | `npx impeccable --help` |
 | agent-browser skill | latest | `agent-browser skills get core` |
+| Claude Code only: [100x skill](https://github.com/DeadInternetStudios/100x-engineer-skill) and Claude Code 2.1.139+ for `/goal` | latest | `100x doctor`, `claude --version` |
 | Your app: every dev app running locally, or the production URL plus one tutorial account per role | — | `check_apps.py` |
-| For narration only: an ElevenLabs or Gemini API key | — | `ELEVENLABS_API_KEY` or `GEMINI_API_KEY` set |
+| For narration only: an ElevenLabs or Gemini API key | — | `keys.py check` ([where to put it](#api-keys-for-narration)) |
 
 The agent installs whatever is missing at the start of a run. It stops and tells you if an install needs credentials or input it doesn't have.
 
@@ -305,22 +310,48 @@ The agent installs whatever is missing at the start of a run. It stops and tells
 
 ### 1. Install the skill
 
-Pick one:
-
 ```bash
-# With the skills CLI, into the current project
-npx skills@latest add bahrulbangsawan/annotated-video-tutorials
-
-# Or clone it for every project on this machine
-git clone https://github.com/bahrulbangsawan/annotated-video-tutorials.git \
-  ~/.claude/skills/annotated-video-tutorials
-
-# Or clone it into one project only
-git clone https://github.com/bahrulbangsawan/annotated-video-tutorials.git \
-  .claude/skills/annotated-video-tutorials
+npx skills add bahrulbangsawan/annotated-video-tutorials
 ```
 
-If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/skills/` instead of `~/.claude/skills/`.
+That installs it into the current project for every agent the CLI detects. Variations:
+
+```bash
+# choose the agents (space-separated)
+npx skills add bahrulbangsawan/annotated-video-tutorials -a claude-code codex cursor pi opencode gemini-cli
+
+# every agent the CLI supports, no prompts
+npx skills add bahrulbangsawan/annotated-video-tutorials --all
+
+# for all your projects (user level) instead of this project
+npx skills add bahrulbangsawan/annotated-video-tutorials -g
+
+# update later
+npx skills update annotated-video-tutorials
+```
+
+Only the skill folder is installed (about 420 KB). The example videos and README images in this repository stay on GitHub.
+
+Without Node, clone and copy the skill folder into your agent's skills folder:
+
+```bash
+git clone https://github.com/bahrulbangsawan/annotated-video-tutorials.git /tmp/avt
+cp -R /tmp/avt/skills/annotated-video-tutorials .agents/skills/      # or .claude/skills/, ~/.codex/skills/, ...
+```
+
+### Works with every agent
+
+The skill is plain Markdown plus Python, Node and shell scripts, so any agent that can read a skill and run commands can use it.
+
+| Agent | Installed to (project) | Notes |
+|---|---|---|
+| Claude Code | `.claude/skills/` | Full mode: 100x drives the stages, `/goal` holds the run to the `GOAL CHECK`, subagents work in parallel |
+| Codex, Cursor, pi, OpenCode, Gemini CLI, GitHub Copilot, Cline, Amp and other "universal" agents | `.agents/skills/` | Same stages, gates and checks. 100x phases are run by hand with the same evidence; questions are a numbered message and the agent waits at each gate |
+| omp (oh-my-pi) | reads `.agents/skills/` and `.claude/skills/` | Project install covers it; for a global install copy the folder to `~/.omp/agent/skills/` |
+| Windsurf | `.windsurf/skills/` | As above |
+| Claude on the web or desktop app (without Claude Code) | upload the folder as a skill | Its sandbox can't reach your localhost or record a browser: good for the plan, flows and scripts; record with a local agent |
+
+How each agent replaces Claude Code-only features (100x, `/goal`, AskUserQuestion, subagents): [`references/agents.md`](skills/annotated-video-tutorials/references/agents.md).
 
 ### 2. Install the companion tools
 
@@ -330,24 +361,26 @@ In a terminal at your project root:
 npm install -g agent-browser && agent-browser install     # browser automation and recording
 brew install ffmpeg                                       # or: sudo apt install ffmpeg
 
-npm install -g github:DeadInternetStudios/100x-engineer-skill
-100x install
-100x doctor
-
-npx skills@latest add emilkowalski/skills                 # select all skills and your agent
+npx skills add emilkowalski/skills --all                  # every emilkowalski skill, every agent
 npx skills add vercel-labs/agent-browser                  # agent-browser's own skill
 npx impeccable install                                    # AI-slop detector + design skills
+
+# Claude Code only
+npm install -g github:DeadInternetStudios/100x-engineer-skill
+100x install && 100x doctor
 ```
 
 ### 3. Check everything
 
 ```bash
-bash ~/.claude/skills/annotated-video-tutorials/scripts/preflight.sh
+AVT=.agents/skills/annotated-video-tutorials   # or .claude/skills/..., wherever it was installed
+bash $AVT/scripts/preflight.sh                 # add --sound on to check the TTS key too
 ```
 
-Each requirement gets one PASS or FAIL line, and the last line should read `== preflight PASS`:
+Each requirement gets one PASS or FAIL line, and the last line should read `== preflight PASS`. Outside Claude Code, Claude Code itself, 100x and `/goal` show as `INFO n/a` instead of failing:
 
 ```
+== preflight 2026-12-09T01:37:19Z in /path/to/app (agent: claude-code)
 node --version               PASS   v22.12.0
 claude --version             PASS   2.1.340 (Claude Code)
 100x on PATH                 PASS   /usr/local/bin/100x
@@ -355,15 +388,40 @@ skill emil-design-eng        PASS   ./.claude/skills/emil-design-eng
 ...
 agent-browser browser        PASS   headless launch ok
 ffmpeg libx264               PASS   present
+key: elevenlabs              PASS   set, from .env.local (gitignored) (length 51; value not shown)
 == preflight PASS
 ```
 
-Restart Claude Code after installing skills so it loads them.
+Restart your agent after installing skills so it loads them.
+
+### API keys for narration
+
+Only needed with `SOUND=on`. You add the key yourself; the agent never asks for it in the chat and never prints it. It looks in three places, first match wins:
+
+| # | Where | Example | Use it when |
+|---|---|---|---|
+| 1 | Your shell environment | `export ELEVENLABS_API_KEY=...` in `~/.zshrc`, then restart the agent | One key for everything |
+| 2 | The project's env file, **gitignored** | `ELEVENLABS_API_KEY=...` in `.env.local`, `.env.development.local`, `.env.development`, `.env` or `.dev.vars` (checked in that order) | Per-project keys; `.dev.vars` suits Cloudflare Workers projects |
+| 3 | A user file for every project and agent | `~/.config/annotated-video-tutorials/.env` | You don't want it in each project or your shell |
+
+Gemini also accepts `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
+
+**Not inside the skill folder.** `npx skills add` and `skills update` overwrite it, each agent gets its own copy, and project installs (`.claude/skills/`, `.agents/skills/`) are often committed to git, which would publish the key.
+
+```bash
+python3 $AVT/scripts/keys.py check --provider elevenlabs
+# ELEVENLABS_API_KEY: set, from .dev.vars (gitignored) (length 51; value not shown)
+python3 $AVT/scripts/keys.py where          # every place it looks, which files exist, whether they are gitignored
+```
+
+If the file holding the key is not gitignored, `check` warns and preflight fails. The agent calls the TTS provider through `keys.py run`, which injects the key into that one command and masks it as `****` in any output.
 
 ## Quick start
 
 1. For localhost, start your app the way your project's README says (the agent also starts any dev app that is still down). For production, have the URL and one tutorial account per role ready.
-2. Start Claude Code at the project root, in auto mode:
+2. Start your agent at the project root. With **Claude Code**, use auto mode and steps 3 to 5; with **any other agent**, just ask in plain words (*"record annotated video tutorials for every user flow, TARGET=localhost LANGUAGE=en"*) and skip to the last paragraph.
+
+   Claude Code:
 
    ```bash
    claude
@@ -381,13 +439,13 @@ Restart Claude Code after installing skills so it loads them.
    /100x Record annotated video tutorials for every user flow. TARGET=localhost LANGUAGE=en,id SOUND=off VIEWPORTS=desktop,mobile
    ```
 
-5. Right after that, set the goal so the run can't end until everything is proven. Copy the full `/goal` line from [SKILL.md → How the run is launched](SKILL.md#how-the-run-is-launched).
+5. Right after that, set the goal so the run can't end until everything is proven. Copy the full `/goal` line from [SKILL.md → How the run is launched](skills/annotated-video-tutorials/SKILL.md#how-the-run-is-launched).
 
 Any parameter you leave out is asked once, in one batch. The agent then writes `PLAN.md` and waits for your approval. During round 1 it asks you once which animation opportunities to build. Otherwise it works on its own and prints a `PROGRESS` block at the end of each stage. It finishes with a `GOAL CHECK`, a final report, and a request to watch the videos.
 
-With sound on, put your `ELEVENLABS_API_KEY` or `GEMINI_API_KEY` in your shell profile or a gitignored env file yourself. The agent only checks that the key is set, and never asks for it in the chat.
+With sound on, add your key first: see [API keys for narration](#api-keys-for-narration).
 
-> **Plan for a long run.** A full first run on a real app typically takes several hours and 100+ turns: discovery, rehearsals, bug fixes, and a full-length take per flow. If the session is interrupted, `/100x-continue` resumes it without re-recording flows that were already accepted.
+> **Plan for a long run.** A full first run on a real app typically takes several hours and 100+ turns: discovery, rehearsals, bug fixes, and a full-length take per flow. If the session is interrupted, `/100x-continue` (Claude Code) or simply "continue" (any agent) resumes it from the ledger without re-recording flows that were already accepted.
 
 You can also trigger the skill in plain words, without naming it: *"make tutorial videos for every page of this app"*, *"record walkthroughs for each user role"*, *"buat video tutorial untuk semua alur aplikasi"*.
 
@@ -395,15 +453,15 @@ You can also trigger the skill in plain words, without naming it: *"make tutoria
 
 | Parameter | Values | Default |
 |---|---|---|
-| `TARGET` | `localhost`: every dev app of the project on this machine. `production`: the live site, with tutorial accounts and approved writes only | asked |
-| `LANGUAGE` | `en`, `id`, or any BCP-47 code. Several are allowed; each gets a full set of videos | asked |
-| `SOUND` | `off`: written explanations only. `on`: spoken narration plus written explanations | asked |
+| `TARGET` | `localhost`: every dev app of the project on this machine. `production`: the live site, with tutorial accounts and approved writes only | `localhost` |
+| `LANGUAGE` | `en`, `id`, or any BCP-47 code. Several are allowed; each gets a full set of videos | the app's default locale |
+| `SOUND` | `off`: written explanations only. `on`: spoken narration plus written explanations | `off` |
 | `TTS_PROVIDER` | `elevenlabs` or `gemini` (only when `SOUND=on`) | asked |
 | `TTS_VOICE` | voice name or ID per language (only when `SOUND=on`) | provider's default voice for the language |
 | `VIEWPORTS` | `desktop` (1920x1080), `mobile` (390x844), or both | `desktop`; mobile is added for responsive end-user UIs |
 | `SCOPE` | `all`, or a list of features, flows or routes | `all` on the first run; changed flows afterwards |
 | `OUTPUT_DIR` | a folder inside the project | `tutorials/` |
-| `KEEP_OLD_VERSIONS` | `yes` archives replaced media; `no` deletes it | `no` |
+| `KEEP_OLD_VERSIONS` | `yes` keeps replaced videos in `history/`; `no` keeps only their hashes. Replaced screenshots are always kept | `no` |
 
 ## Output
 
@@ -508,7 +566,7 @@ Every video is driven by one JSON step script per flow, language and viewport. T
 }
 ```
 
-The agent writes these scripts for you. The full example is [`assets/templates/step-script.example.json`](assets/templates/step-script.example.json), and every field is documented in [`references/discovery-and-flows.md`](references/discovery-and-flows.md).
+The agent writes these scripts for you. The full example is [`assets/templates/step-script.example.json`](skills/annotated-video-tutorials/assets/templates/step-script.example.json), and every field is documented in [`references/discovery-and-flows.md`](skills/annotated-video-tutorials/references/discovery-and-flows.md).
 
 **Supported actions:** `click`, `dblclick`, `hover`, `type`, `keyboard`, `press`, `select`, `check`, `uncheck`, `upload`, `download`, `drag`, `navigate`, `scroll`, and `none` (a result step).
 
@@ -541,12 +599,35 @@ en/02-compare-growthacker.mp4                              1920x1080 h264   30/1
 
 ## Updating tutorials after the app changes
 
-Run the skill again. When a `manifest.json` already exists, the agent runs an update instead of starting over:
+Run the skill again after features ship. When a `manifest.json` exists, the agent never starts from zero: it reads the git history, works out which screens the change touched, and refreshes only those.
 
-1. It fingerprints each flow's source files and compares them with the manifest.
-2. It classifies every flow as **unchanged**, **changed**, **new** or **retired**.
-3. It re-records only the changed and new flows. Files of unchanged flows stay byte-identical.
-4. It bumps each touched flow's version and adds a dated changelog entry:
+```mermaid
+flowchart LR
+  G["git log since the last run<br/>+ uncommitted changes"] --> I["impact.py<br/>follows imports from each changed file"]
+  I --> Q{What changed?}
+  Q -->|"a page or a component<br/>only it uses"| A["That flow only"]
+  Q -->|"a shared component"| B["Every flow that uses it"]
+  Q -->|"navbar, sidebar, layout,<br/>theme, tokens, global CSS, fonts"| C["Every flow and route screenshot<br/>that shows it"]
+  Q -->|"a stylesheet no import reaches"| D["Recapture, pixel-compare,<br/>re-record only real differences"]
+  Q -->|"nothing it uses"| E["Kept byte-identical"]
+  A & B & C & D --> H["history/&lt;TIMESTAMPZ&gt;--&lt;sha&gt;/<br/>old files, before/after images, commits"]
+```
+
+1. **Commits.** `impact.py` reads `git log` from the commit of the last run (`manifest.json` `lastRun`) to `HEAD`, plus uncommitted work. Commits that only saved tutorials are ignored.
+2. **Impact.** It follows imports (relative paths and tsconfig aliases such as `@/`) from every changed file up to the pages that use it, and marks each flow and each route:
+
+| State | Cause | What is refreshed |
+|---|---|---|
+| `changed-global` | a global component changed: navbar, sidebar, layout, header, footer, theme, tokens, global CSS, fonts, locales, or anything a root layout imports | every flow and route screenshot that shows it |
+| `changed-shared` | a component used by at least half the flows changed | every flow that uses it |
+| `changed-direct` | the flow's own page or a component it imports changed | that flow only |
+| `verify` | a stylesheet changed that no import reaches | recapture, pixel-compare, re-record only on a real difference |
+| `unchanged` | nothing it uses changed | nothing; its files keep their hashes |
+
+   Global components are declared once in `manifest.json` (`global.sources`), and built-in patterns catch the usual ones. A flow whose screens hide the shell (a full-screen sign-in page) is marked `"usesGlobal": false`, so a navbar change does not re-record it.
+3. **Plan gate.** You approve the impact in plain words: which commits, which flows are refreshed and why, and which stay as they are.
+4. **Safety checks.** Flows marked changed are rehearsed first; if every step screenshot is pixel-identical, the flow is not re-recorded. A sample of unchanged routes is recaptured too: any difference means the analysis missed something, and the scope is widened.
+5. **Version and history.** Each refreshed flow gets a version bump and a changelog entry naming the commits:
 
 | Bump | When |
 |---|---|
@@ -554,7 +635,25 @@ Run the skill again. When a `manifest.json` already exists, the agent runs an up
 | MINOR | same steps, but the UI, copy or data changed enough to need a new take |
 | PATCH | a guide, caption or narration fix that needs no new take |
 
-Retired flows stay listed in the manifest and the index, and their numbers are never reused.
+### Screenshot and recording history
+
+Every run gets a folder named by its UTC start time in ISO 8601 (TIMESTAMPZ) and the commit it recorded:
+
+```
+tutorials/history/
+├── index.json                         every run
+├── HISTORY.md                         readable log: when, why, which commits, what changed
+├── 20261209T012303Z--8ac6f74/         baseline: the first recording
+└── 20261209T012318Z--a0bfe15/         update: "Navbar Reports link + users Status column"
+    ├── run.json                       times (2026-12-09T01:23:18Z), commit range, feature commits,
+    │                                  every replaced, new and removed file with old and new sha256
+    ├── IMPACT.md                      the impact report above
+    ├── before/screenshots/…           the replaced files, exactly as they were
+    ├── compare/*.jpg                  before | after, one image per changed screenshot
+    └── COMPARE.md                     identical / changed / new / removed, with SSIM scores
+```
+
+The current files never move, so guides and links keep working. Screenshots are kept in history forever; replaced videos only with `KEEP_OLD_VERSIONS=yes`. History is append-only, and retired flows stay listed with their numbers never reused.
 
 ## Bundled scripts
 
@@ -563,6 +662,7 @@ The skill's own tools, used by the agent during a run. You can also run them you
 | Script | What it does | Example |
 |---|---|---|
 | `scripts/preflight.sh` | Checks every required tool, skill and version | `bash $AVT/scripts/preflight.sh --sound on` |
+| `scripts/keys.py` | Finds the TTS key (environment, project `.env.local`/`.env`/`.dev.vars`, or `~/.config/annotated-video-tutorials/.env`) without printing it; runs provider calls with the key injected and masked | `python3 $AVT/scripts/keys.py check --provider elevenlabs` |
 | `scripts/check_apps.py` | Proves every app answers; on localhost every dev port is listening. `--scan` lists listening ports | `python3 $AVT/scripts/check_apps.py --target localhost --app web=http://localhost:3000 --app api=http://localhost:4000/health` |
 | `scripts/resource_guard.py` | Keeps CPU and memory in a safe range while subagents work: a background monitor that sets a PAUSE flag, plus `wait`/`slots` per kind of work | `python3 $AVT/scripts/resource_guard.py status` |
 | `scripts/review_sheet.py` | Builds the round 1 and round 2 review sheets: step screenshots beside card text, with wording checks | `python3 $AVT/scripts/review_sheet.py --out-dir tutorials --round 1 --lang en --shots-root …` |
@@ -573,7 +673,10 @@ The skill's own tools, used by the agent during a run. You can also run them you
 | `scripts/make_vtt.py` | Writes captions from the script and the take's real timings | `python3 $AVT/scripts/make_vtt.py --script … --timings … --out …vtt` |
 | `scripts/make_guide.py` | Writes the step-by-step guide (English and Indonesian headings built in) | `python3 $AVT/scripts/make_guide.py --out-dir tutorials --script … --timings …` |
 | `scripts/narration.py` | Normalises narration clips (48 kHz, -16 LUFS), places them at each card's real start, muxes at AAC 256 kbps without touching the video, and prints a per-card sync table | `python3 $AVT/scripts/narration.py prep …` / `mux …` |
-| `scripts/manifest_tool.py` | Fingerprints sources, registers takes, diffs for update runs, bumps versions | `python3 $AVT/scripts/manifest_tool.py diff --out-dir tutorials` |
+| `scripts/manifest_tool.py` | Fingerprints sources, registers takes, diffs for update runs, bumps versions with TIMESTAMPZ changelogs | `python3 $AVT/scripts/manifest_tool.py diff --out-dir tutorials` |
+| `scripts/impact.py` | Reads the commits since the last run and marks every flow and route as changed (global, shared, direct), to verify, or unchanged | `python3 $AVT/scripts/impact.py --out-dir tutorials --md impact.md` |
+| `scripts/history.py` | Versioned screenshots and recordings: `start` a TIMESTAMPZ run, `stash` before overwriting, `check` and `compare` pixels, `close`, `list` | `python3 $AVT/scripts/history.py list --out-dir tutorials` |
+| `scripts/side_by_side.mjs` | Before \| after image from pairs of screenshots (ported from cook) | `node $AVT/scripts/side_by_side.mjs --out cmp.jpg before.png after.png` |
 | `scripts/probe_videos.py` | Prints the ffprobe table for every video | `python3 $AVT/scripts/probe_videos.py --out-dir tutorials --sound off` |
 | `scripts/verify_outputs.py` | Checks counts, hashes, word-for-word text, step screenshots, open bugs and coverage | `python3 $AVT/scripts/verify_outputs.py --out-dir tutorials --langs en,id` |
 | `scripts/check_prod_build.sh` | Scans production build output for the overlay and recording-mode markers | `bash $AVT/scripts/check_prod_build.sh dist -- record=1` |
@@ -596,7 +699,7 @@ node $AVT/scripts/play_take.mjs \
 
 ### The overlay
 
-[`assets/tour/tour.js`](assets/tour/tour.js) is a dependency-free overlay that the driver injects into the page with `agent-browser eval`. Your app's code and bundle are never touched. It:
+[`assets/tour/tour.js`](skills/annotated-video-tutorials/assets/tour/tour.js) is a dependency-free overlay that the driver injects into the page with `agent-browser eval`. Your app's code and bundle are never touched. It:
 
 - dims the page and cuts a rounded spotlight around the target, following it through scrolling and layout shifts;
 - places the card on the side with the most free space (above or below on mobile), and moves it if a result appears underneath;
@@ -644,30 +747,42 @@ If a fix needs a product decision, or touches schema migrations, authentication 
 
 ## Repository layout
 
+Only `skills/annotated-video-tutorials/` is installed by `npx skills add`; everything else is documentation.
+
 ```
 annotated-video-tutorials/
-├── SKILL.md                 the workflow Claude follows
-├── references/              detail loaded per stage
-│   ├── targets.md               localhost (all dev apps up) vs production rules
-│   ├── parallel-work.md         subagents per stage, CPU/memory safe area
-│   ├── required-tooling.md      100x, agent-browser, emilkowalski, impeccable, /goal
-│   ├── discovery-and-flows.md   routes, roles, states, PLAN.md, step scripts
-│   ├── design-review.md         review rounds, AI slop, motion chain, wording
-│   ├── recording.md             data, clean screen, overlay, takes
-│   ├── bug-gates.md             functional and visual QA, BUGS.md
-│   ├── audio.md                 narration (SOUND=on)
-│   ├── versioning.md            manifest, versions, update runs
-│   ├── deliverables.md          naming, route screenshots, guides
-│   ├── goal-check.md            PROGRESS, GOAL CHECK, final report
-│   └── agent-browser.md         verified commands and gotchas
-├── scripts/                 the bundled tools listed above
-├── assets/
-│   ├── tour/tour.js         the recording-only overlay
-│   └── templates/           starting files for OUTPUT_DIR
-├── examples/growthacker.id/ a real run: videos, guides, captions, plan, bugs, coverage
-└── docs/images/             growthacker.id preview GIFs used in this README
+├── skills/annotated-video-tutorials/   the skill (what gets installed)
+│   ├── SKILL.md                    the workflow the agent follows
+│   ├── references/                 detail loaded per stage
+│   │   ├── agents.md                   Claude Code, Codex, Cursor, pi, omp, ...: what replaces what
+│   │   ├── targets.md                  localhost (all dev apps up) vs production rules
+│   │   ├── parallel-work.md            subagents per stage, CPU/memory safe area
+│   │   ├── required-tooling.md         100x, agent-browser, emilkowalski, impeccable, /goal
+│   │   ├── discovery-and-flows.md      routes, roles, states, PLAN.md, step scripts
+│   │   ├── design-review.md            review rounds, AI slop, motion chain, wording
+│   │   ├── recording.md                data, clean screen, overlay, takes
+│   │   ├── bug-gates.md                functional and visual QA, BUGS.md
+│   │   ├── audio.md                    narration (SOUND=on), API keys
+│   │   ├── run-loop.md                 resume, intake, ledger, critics, pacing (from cook)
+│   │   ├── history-and-updates.md      TIMESTAMPZ history, impact analysis, update runs
+│   │   ├── versioning.md               manifest, versions, update runs
+│   │   ├── deliverables.md             naming, route screenshots, guides
+│   │   ├── goal-check.md               PROGRESS, GOAL CHECK, final report
+│   │   └── agent-browser.md            verified commands and gotchas
+│   ├── scripts/                    the bundled tools listed above
+│   ├── assets/
+│   │   ├── tour/tour.js            the recording-only overlay
+│   │   └── templates/              starting files for OUTPUT_DIR
+│   └── THIRD_PARTY_NOTICES.md      license of code ported from cook (MIT)
+├── examples/growthacker.id/        a real run: videos, guides, captions, plan, bugs, coverage
+├── docs/images/                    growthacker.id preview GIFs used in this README
+└── README.md
 ```
 
 ## Tested with
 
 agent-browser 0.43.0, ffmpeg 9.0.2, Node.js 26 and Python 3.15 on macOS. Tested on a demo app with fictional data (desktop and mobile takes, captions, guides, the manifest, a narration mux with a byte-identical video stream and a per-card sync table, the production-build scan, every verification script) and on a live production site ([the growthacker.id example](#live-example-growthackerid): parallel rehearsals under the resource guard, two review rounds, impeccable's detector, three accepted takes). A full run against a real production app depends on your project, and its proof is the `GOAL CHECK` the run prints.
+
+## Credits
+
+The run loop borrows from [cook](https://github.com/Leonxlnx/cook) by Leon Lin (MIT License): the one-message intake with defaults, the ledger that survives context resets, fresh-context critics with a numeric bar and calibration from your own ratings, labelling numbers as measured or eyeballed, progress notes, usage pacing and the stop check. `skills/annotated-video-tutorials/scripts/side_by_side.mjs` is ported from its `side-by-side.mjs`. See [`references/run-loop.md`](skills/annotated-video-tutorials/references/run-loop.md).
