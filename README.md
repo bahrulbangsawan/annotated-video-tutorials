@@ -281,9 +281,7 @@ flowchart TB
 
 ### Mobile
 
-When you ask for mobile, the same flows are recorded at 390x844. Cards sit above or below the spotlight, with text at 15 px or larger.
-
-![Three mobile tutorial steps with cards above and below the spotlight](docs/images/step-cards-mobile.png)
+When you ask for mobile, the same flows are recorded at 390x844. Cards sit above or below the spotlight, with text at 15 px or larger. The mobile preview in the [live example](#live-example-growthackerid) shows it.
 
 ## Requirements
 
@@ -439,10 +437,6 @@ What one video contains, from start to finish:
 1. **An opening card**, centred: the tutorial's title, who it's for, and what to have ready.
 2. **One spotlighted step per action or result**, each with a counter ("Step 3 of 9"), a title of at most 40 characters and an explanation of at most 160. Results are steps too: validation messages, success toasts and status badges each get their own card.
 3. **A closing card**, centred: "Done", what was accomplished, and what happens next.
-
-A contact sheet of one take, opening card to closing card:
-
-![Contact sheet of one take: opening card, three steps with their results, closing card](docs/images/contact-sheet.png)
 
 ### An example guide
 
