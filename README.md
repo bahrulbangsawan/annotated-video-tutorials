@@ -1,5 +1,7 @@
 # Annotated Video Tutorials
 
+![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-2b63d6) ![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-16181d) ![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Cursor%20%C2%B7%20pi%20%C2%B7%20omp-4a4f5a)
+
 **An agent skill for Claude Code, Codex, Cursor, pi, omp and other coding agents that records an annotated HD video tutorial for every user flow and every role of your web app, then writes the guides, captions, screenshots and coverage report to go with them.**
 
 Each video plays like a product tour. The page dims, the element in use sits in a spotlight, and a short card explains what to do and why. A viewer with the sound off who has never seen the app can follow every step.
@@ -9,6 +11,8 @@ Each video plays like a product tour. The page dims, the element in use sits in 
 ```bash
 npx skills add bahrulbangsawan/annotated-video-tutorials
 ```
+
+Then ask your agent: *"Record annotated video tutorials for every user flow of this app."*
 
 *Recorded by this skill on [growthacker.id](https://growthacker.id). See the [live example](#live-example-growthackerid) for the full videos, guides and reports.*
 
@@ -21,16 +25,19 @@ npx skills add bahrulbangsawan/annotated-video-tutorials
 - [How it works](#how-it-works) (stages, sequence diagram, what it creates and fixes, the loops)
 - [Requirements](#requirements)
 - [Installation](#installation) (`npx skills add bahrulbangsawan/annotated-video-tutorials`, [every agent](#works-with-every-agent), [updates](#updates), [API keys](#api-keys-for-narration))
-- [Quick start](#quick-start)
+- [Quick start](#quick-start) (and [example requests](#example-requests))
 - [Parameters](#parameters)
 - [Output](#output)
 - [Step scripts](#step-scripts)
 - [How a finished run is verified](#how-a-finished-run-is-verified)
 - [Updating tutorials after the app changes](#updating-tutorials-after-the-app-changes)
 - [Bundled scripts](#bundled-scripts)
+- [Security and privacy](#security-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Repository layout](#repository-layout)
+- [Tested with](#tested-with)
+- [Changelog](#changelog)
 - [Credits](#credits)
 
 ---
@@ -77,6 +84,9 @@ For one web project, one run produces:
 | Plan you approve before anything is recorded: routes, flows, video count, step by step, decisions | project | `PLAN.md` |
 | Review sheets: every flow's step screenshots beside their card text, two rounds | round × language | HTML + Markdown |
 | Index, changelog, skill usage log, manifest | project | `README.md`, `CHANGELOG.md`, `SKILLS_USED.md`, `manifest.json` |
+| Screenshot and recording history: every replaced file, before/after images, the commits that caused it | run | `history/<TIMESTAMPZ>--<sha>/` |
+| Impact report of a feature update: which flows and routes it touched, and why | update run | `IMPACT.md` |
+| Ledger that lets any agent resume after a reset: decisions, your feedback, scores | run | `.work/LEDGER.md` |
 
 It also guarantees a few things about the recordings:
 
@@ -88,7 +98,10 @@ It also guarantees a few things about the recordings:
 - **Localhost or production, your choice.** On localhost every dev app of the project must be running with its port up. On production the agent changes only the records you approve, uses tutorial accounts, and cleans up after itself.
 - **The overlay never ships.** The browser injects it while recording, and it is never bundled into your app. A final check scans the production build (and the live pages) to prove it.
 - **Your machine stays usable.** Work is spread over parallel subagents, but a resource monitor keeps a safe margin of CPU and memory free and pauses new work when the machine gets tight.
-- **Only what changed is re-recorded.** Every flow is versioned and fingerprinted, so a later run updates just the flows a code change affected.
+- **Only what changed is re-recorded.** A later run reads the git commits since the last one and refreshes only the flows and screenshots they touched, or all of them when a global navbar, sidebar or layout changed. Old versions stay in a timestamped history.
+- **Judged by fresh eyes, not by itself.** Review sheets and takes are scored by at least two zero-context reviewers against a 9/10 bar; the agent's own score never decides.
+- **Your API key stays out of sight.** The agent uses the narration key without ever reading, printing or storing it in the chat.
+- **Any agent, always current.** It runs on Claude Code, Codex, Cursor, pi, omp and other agents, and updates itself at the start of each run.
 
 ## How it works
 
@@ -107,24 +120,24 @@ flowchart LR
   S6 --> R((you review))
 ```
 
-1. **Setup.** The agent installs everything: agent-browser and its skill, ffmpeg, 100x, every emilkowalski skill and impeccable. It then asks you four things at once: localhost or production, language, sound on or off, and which voice provider to use. On localhost it starts every dev app and checks that each port answers. It reads or creates the design system (`DESIGN.md`), scans every route, role and state, and writes `PLAN.md`: every flow step by step, how many videos, how long they will be, and every decision it made for you.
+1. **Setup.** The agent updates the skill to the latest version and installs everything: agent-browser and its skill, ffmpeg, every emilkowalski skill, impeccable, and 100x on Claude Code. It then sends one message with every open question and the default it will use (localhost or production, language, sound, viewports, scope), so you can answer by number or reply "defaults". With sound on and no key yet, it also asks where to keep the key. On localhost it starts every dev app and checks that each port answers. It reads or creates the design system (`DESIGN.md`), scans every route, role and state, and writes `PLAN.md`: every flow step by step, how many videos, how long they will be, and every decision it made for you.
 2. **Plan approval.** You approve, ask for changes, or stop. Each revision is checked again as a whole before it comes back to you, and nothing is left as an open question.
 3. **Review round 1: find and fix.** Every flow is rehearsed with its cards and screenshotted into a review sheet. The agent then checks forms and data (seeds empty dropdowns, fixes wrong validation) and functional bugs. It looks for AI slop by the [impeccable](https://impeccable.style/slop/) criteria and stress-tests with `break-ui`. It runs `fix-layout-shift` and `interrupt-ui`. It also runs the motion chain from [aiforui.dev](https://aiforui.dev/existing-app): `remove-animations` → `improve-animations` → `find-animation-opportunities`, then you pick, then `animate` → `animation-performance`. Every finding is logged in `BUGS.md`, fixed in the app, reviewed and tested.
 4. **Review round 2: confirm, words, sound.** Every flow is screenshotted again to prove the fixes landed. The step-by-step wording is reviewed until it is short and clear. The scripts are frozen, and narration is generated from them if sound is on.
 5. **Record in HD.** [`agent-browser`](https://agent-browser.dev) records one take per flow while the overlay draws the spotlight and cards live. The pointer glides to each element, text is typed one character at a time, and every card is held long enough to read. With sound on, a per-card sync table proves that the voice starts with its card and finishes before the action.
 6. **Deliver.** The videos land in `tutorials/videos/<lang>/`, along with captions, guides, route screenshots and the index. The run ends with a proven `GOAL CHECK`, and the agent asks you to watch and review the videos.
 
-The run is orchestrated by the [100x](https://github.com/DeadInternetStudios/100x-engineer-skill) workflow (plan → core → build → polish → test → review → finish). Claude Code's `/goal` holds it to a final, provable `GOAL CHECK`.
+On Claude Code the run is orchestrated by the [100x](https://github.com/DeadInternetStudios/100x-engineer-skill) workflow (plan → core → build → polish → test → review → finish), and `/goal` holds it to a final, provable `GOAL CHECK`. On other agents the same stages run by hand with the same evidence, and the `GOAL CHECK` is printed all the same ([details](skills/annotated-video-tutorials/references/agents.md)). Every stage writes to a ledger, so a reset, a compaction or a new session continues where the run stopped.
 
 ### Sequence: who does what
 
-You talk only to the orchestrator: Claude running this skill inside 100x. It hands work to subagents, and every heavy step first asks the resource guard for room.
+You talk only to the orchestrator: your agent running this skill (inside 100x on Claude Code). It hands work to subagents, and every heavy step first asks the resource guard for room.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor You
-    participant O as Orchestrator<br/>(Claude + this skill + 100x)
+    participant O as Orchestrator<br/>(your agent + this skill)
     participant G as Resource guard
     participant S as Subagents
     participant B as agent-browser
@@ -134,11 +147,15 @@ sequenceDiagram
 
     rect rgba(120,120,120,0.08)
     Note over You,T: Stage 1 · Setup
-    You->>O: /100x record tutorials for every flow
-    O->>O: install agent-browser, ffmpeg, 100x, design skills, preflight
+    You->>O: record tutorials for every flow
+    O->>O: self-update, install agent-browser, ffmpeg, design skills, preflight
     O->>G: start the background monitor
-    O->>You: TARGET? LANGUAGE? SOUND? TTS provider? (one batch)
-    You-->>O: answers (+ production URL and tutorial accounts)
+    O->>You: one message: every open question with its default
+    You-->>O: answers or "defaults" (+ production URL and tutorial accounts)
+    opt SOUND=on and no key yet
+        O->>You: keep the key in the project env file or the shared config?
+        You-->>O: key typed into T3 Code's secret card, or keys.py save in your terminal
+    end
     O->>A: start every dev app, check each port (or check the live URL)
     O->>D: /impeccable init → DESIGN.md (if missing)
     O->>G: slots?
@@ -229,10 +246,11 @@ sequenceDiagram
 | | Where | What |
 |---|---|---|
 | **Creates** | `tutorials/` (only there) | `PLAN.md`, flow definitions, step scripts, videos, captions, guides, narration clips, route and step screenshots, `COVERAGE.md`, `BUGS.md`, `CHANGELOG.md`, `SKILLS_USED.md`, `manifest.json`, and review sheets, timings and logs in `.work/` |
-| **Creates** | project root | `DESIGN.md` and `.impeccable/` (only when the project has no design system yet); 100x's own `.100x/` and `verify/ledger.tsv` |
+| **Creates** | `tutorials/history/` | one folder per run, named by UTC time and commit: the files it replaced, before/after images, the feature commits, the impact report |
+| **Creates** | project root | `DESIGN.md` and `.impeccable/` (only when the project has no design system yet); 100x's own `.100x/` and `verify/ledger.tsv`; with sound on, the key line in `.env.local` (gitignored) if you chose the project env file |
 | **Changes** | your app's code (localhost) | bug fixes, validation fixes, AI-slop and layout fixes, motion fixes, the animations you picked, realistic seed data, a dev-only recording-mode flag, a few `data-testid` attributes. Everything stays uncommitted and is listed in the final report |
 | **Changes** | your live site (production) | only the records listed in the approved plan, made through the UI with tutorial accounts and removed after each take. The site's code is never touched there; fixes go into your local code and wait for your deploy |
-| **Never changes** | — | git history (no commits unless you ask), real users' data, secrets (keys are only checked for presence) |
+| **Never changes** | — | git history (no commits unless you ask), real users' data. The agent never reads or prints your API key |
 
 What the review rounds fix before anything is recorded:
 
@@ -381,6 +399,7 @@ Each requirement gets one PASS or FAIL line, and the last line should read `== p
 
 ```
 == preflight 2026-12-09T01:37:19Z in /path/to/app (agent: claude-code)
+annotated-video-tutorials    PASS   2.0.0
 node --version               PASS   v22.12.0
 claude --version             PASS   2.1.340 (Claude Code)
 100x on PATH                 PASS   /usr/local/bin/100x
@@ -388,7 +407,7 @@ skill emil-design-eng        PASS   ./.claude/skills/emil-design-eng
 ...
 agent-browser browser        PASS   headless launch ok
 ffmpeg libx264               PASS   present
-key: elevenlabs              PASS   set, from .env.local (gitignored) (length 51; value not shown)
+key: elevenlabs              PASS   set, from .env.local (gitignored) (value not shown)
 == preflight PASS
 ```
 
@@ -472,7 +491,20 @@ With sound on, add your key first: see [API keys for narration](#api-keys-for-na
 
 > **Plan for a long run.** A full first run on a real app typically takes several hours and 100+ turns: discovery, rehearsals, bug fixes, and a full-length take per flow. If the session is interrupted, `/100x-continue` (Claude Code) or simply "continue" (any agent) resumes it from the ledger without re-recording flows that were already accepted.
 
-You can also trigger the skill in plain words, without naming it: *"make tutorial videos for every page of this app"*, *"record walkthroughs for each user role"*, *"buat video tutorial untuk semua alur aplikasi"*.
+### Example requests
+
+You don't have to name the skill. Requests like these start it:
+
+| You say | What happens |
+|---|---|
+| *"Make tutorial videos for every page of this app."* | A first run on localhost, with defaults for anything you leave out |
+| *"Record onboarding videos for each user role, English and Indonesian, with ElevenLabs narration."* | One set of videos per language, narrated, per role |
+| *"Buat video tutorial untuk semua alur aplikasi, tanpa suara, desktop dan mobile."* | Indonesian cards, silent, desktop and mobile takes |
+| *"Make a video user manual of https://admin.example.com for our ops team."* | `TARGET=production`: asks for tutorial accounts and records read-only or approved flows |
+| *"We just shipped the new sidebar, update the tutorials."* | An update run: every flow that shows the sidebar is refreshed, the rest stays as it is |
+| *"The invoice page got a Status column, only redo what's affected."* | An update run limited to the flows that use the invoice page |
+| *"Take screenshots of every page and state for the docs."* | Route × state screenshots at every viewport, with the coverage matrix |
+| *"Continue."* | Resumes from the ledger after an interruption |
 
 ## Parameters
 
@@ -508,10 +540,11 @@ tutorials/
 ├── videos/en/03-add-user-mobile.mp4
 ├── captions/en/03-add-user.vtt
 ├── audio/en/03-add-user/01.wav           (SOUND=on)
-└── screenshots/
-    ├── routes/app/_settings_users--filled--desktop.png
-    └── steps/en/03-add-user/01-open-form.png
-.work/                        review sheets (round-1, round-2), timings, contact sheets,
+├── screenshots/
+│   ├── routes/app/_settings_users--filled--desktop.png
+│   └── steps/en/03-add-user/01-open-form.png
+├── history/                  one folder per run: <TIMESTAMPZ>--<sha>/ with before/, compare/, IMPACT.md
+└── .work/                    LEDGER.md, review sheets (round-1, round-2), timings, contact sheets,
                               sync tables, resource monitor log
 ```
 
@@ -733,6 +766,16 @@ node $AVT/scripts/play_take.mjs \
 - uses your app's own font and design tokens through one shared `tour-config.json`;
 - audits itself on every step (card clipped, target covered, text too small or overflowing), and the take fails if any check fails.
 
+## Security and privacy
+
+- **Your project only.** Every output is written under `OUTPUT_DIR`. Nothing is uploaded, and the only network calls are to your app, to package registries during installs, to GitHub for the skill's own update check, and (with sound on) to your chosen voice provider.
+- **API keys are never seen by the agent.** `keys.py` is the only reader of the key: it stores it (from T3 Code's secret card or hidden terminal input), checks it without showing the value or its length, and injects it into the voice provider's calls with any output masked as `****`. The agent is told never to open, print or source a file that holds it, and never to copy it into notes or briefs. If you paste a key into the chat anyway, it asks you to revoke it.
+- **Keys never live in the skill folder**, which updates overwrite and project installs often commit to git. The project env file is gitignored automatically; the shared config is readable only by you.
+- **Fictional data, real-looking.** Typed and seeded data is realistic for your domain but never a real person's identity. Any token shown on screen is created for the take and revoked after.
+- **Production is respected.** With `TARGET=production` the agent writes only the records you approved, with tutorial accounts, cleans them up after each take, never sends real email, SMS or payments, and keeps one browser session on the site at a time.
+- **No commits.** Fixes to your app stay uncommitted and are listed in the final report.
+- **Updates are visible.** The self-update prints exactly what it did (`UPDATE: up to date (2.0.0)` or `UPDATE: updated 2.0.0 -> 2.1.0`), and `AVT_AUTO_UPDATE=0` turns it off.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -746,7 +789,12 @@ node $AVT/scripts/play_take.mjs \
 | Cards use a serif font | Leave `theme.font` empty so the overlay reads your app's body font, or name one of your app's fonts. |
 | `Failed to save screenshot … No such file or directory` | The agent-browser daemon resolves relative paths from its own folder. Pass absolute paths (the driver already does). |
 | `agent-browser doctor` reports a failure | Its CDN reachability and cloud-provider checks don't matter for local recording. `preflight.sh` only requires the browser launch test to pass. |
-| `preflight FAIL` on emilkowalski skills | Run `npx skills@latest add emilkowalski/skills`, then restart Claude Code. |
+| `preflight FAIL` on emilkowalski skills | Run `npx skills add emilkowalski/skills --all`, then restart your agent. |
+| `key: elevenlabs FAIL … NOT gitignored` | The file holding your key would be committed. Add it to `.gitignore` (or save the key again with `keys.py save --to project`, which does it for you). |
+| `ELEVENLABS_API_KEY: missing` although you exported it | The agent was started before you set it. Restart the agent, or save the key with `keys.py save --to shared --prompt` so no restart is needed. |
+| `UPDATE: skipped (could not check …)` | Offline, or npm/GitHub unreachable. The run continues on the installed version; run `npx skills@latest update annotated-video-tutorials` later. |
+| `UPDATE: skipped (copied by hand …)` | The skill was copied without the installer, so it can't update itself. Reinstall with `npx skills add bahrulbangsawan/annotated-video-tutorials`. |
+| An update run wants to re-record everything | A global component changed (layout, navbar, sidebar, theme, global CSS). Check `history/<run>/IMPACT.md`; mark flows whose screens hide the shell with `"usesGlobal": false` in `manifest.json`. |
 | `check_apps.py` shows `DOWN` for an app | That dev app isn't running, or it runs on another port. Start it the way the project documents it, then run the check again. Use `--scan` to see what is listening. |
 | `resource_guard.py wait` times out, or a `PAUSE` file appears | The machine is short on memory or CPU. Close other heavy apps or let running subagents finish; the run continues serially instead of crashing. |
 | `SYNC FAILED` after the mux | A narration clip is longer than its card's hold, or starts late. Fix the script or the clip and record the take again; never shift the audio by hand. |
@@ -767,6 +815,18 @@ Any web app that runs in Chrome. The agent discovers routes from your router (Ne
 
 **What does narration cost?**
 One TTS request per card, per flow, per language, made to ElevenLabs or Gemini with your own key. With `SOUND=off` there are no API calls at all.
+
+**Which agents does it work with?**
+Any agent that can read a skill and run shell commands: Claude Code, Codex, Cursor, pi, omp, OpenCode, Gemini CLI, GitHub Copilot, Windsurf, Cline, Amp and others. Claude Code gets the full mode (100x, `/goal`, subagents); the others run the same stages and checks ([details](skills/annotated-video-tutorials/references/agents.md)).
+
+**Does the agent see my API key?**
+No. It asks where to keep it, collects it through T3 Code's private secret card or a hidden prompt in your own terminal, and only ever uses it through `keys.py`, which never prints it. See [API keys for narration](#api-keys-for-narration).
+
+**Do I have to re-record everything after each release?**
+No. An update run reads the commits since the last run and refreshes only the flows and screenshots they touched. A change to a global component (navbar, sidebar, layout, theme) refreshes every screen that shows it, because every one of those recordings contains it. See [Updating tutorials after the app changes](#updating-tutorials-after-the-app-changes).
+
+**How do I keep the skill itself up to date?**
+It updates itself at the start of each run (at most every 12 hours). Installing always gets the newest version. See [Updates](#updates).
 
 **What if a bug can't be fixed safely?**
 If a fix needs a product decision, or touches schema migrations, authentication or payments, the flow is marked `blocked` with the reason. The run continues with the other flows, and the blocked flow is listed in the index and the final report.
@@ -795,10 +855,11 @@ annotated-video-tutorials/
 │   │   ├── deliverables.md             naming, route screenshots, guides
 │   │   ├── goal-check.md               PROGRESS, GOAL CHECK, final report
 │   │   └── agent-browser.md            verified commands and gotchas
-│   ├── scripts/                    the bundled tools listed above
+│   ├── scripts/                    the bundled tools listed above (keys.py, self_update.py, impact.py, history.py, ...)
 │   ├── assets/
 │   │   ├── tour/tour.js            the recording-only overlay
 │   │   └── templates/              starting files for OUTPUT_DIR
+│   ├── VERSION                     the skill's version, read by self_update.py and preflight
 │   └── THIRD_PARTY_NOTICES.md      license of code ported from cook (MIT)
 ├── examples/growthacker.id/        a real run: videos, guides, captions, plan, bugs, coverage
 ├── docs/images/                    growthacker.id preview GIFs used in this README
@@ -807,7 +868,21 @@ annotated-video-tutorials/
 
 ## Tested with
 
-agent-browser 0.43.0, ffmpeg 9.0.2, Node.js 26 and Python 3.15 on macOS. Tested on a demo app with fictional data (desktop and mobile takes, captions, guides, the manifest, a narration mux with a byte-identical video stream and a per-card sync table, the production-build scan, every verification script) and on a live production site ([the growthacker.id example](#live-example-growthackerid): parallel rehearsals under the resource guard, two review rounds, impeccable's detector, three accepted takes). A full run against a real production app depends on your project, and its proof is the `GOAL CHECK` the run prints.
+agent-browser 0.43.0, ffmpeg 9.0.2, Node.js 26 and Python 3.15 on macOS. Tested on a demo app with fictional data (desktop and mobile takes, captions, guides, the manifest, a narration mux with a byte-identical video stream and a per-card sync table, the production-build scan, every verification script) and on a live production site ([the growthacker.id example](#live-example-growthackerid): parallel rehearsals under the resource guard, two review rounds, impeccable's detector, three accepted takes). Also tested:
+
+- **Install and update:** `npx skills add bahrulbangsawan/annotated-video-tutorials` from GitHub into a fresh project for Claude Code, Codex, Cursor, pi, OpenCode, Gemini CLI and Windsurf (424 KB, only the skill); `self_update.py` updating an older project install and an older global install to the newest commit.
+- **Update runs:** `impact.py` and `history.py` on a test app: a page-only change refreshed one flow, a shared button and a navbar change refreshed both flows, a stylesheet with no importer went to `verify`, and the history folder held the old screenshots with before/after images.
+- **Keys:** `keys.py` with fake keys in `.dev.vars`, `.env.local` and the shared config: found in the right order, warned when not gitignored, saved without echoing, masked in command output.
+- **Triggering:** 20 realistic requests (10 that should start the skill, 10 near-misses), 3 runs each: 20/20 correct.
+
+Not yet run inside agents other than Claude Code (only installed and checked), and the T3 Code secret card was built from T3 Code's source and docs, not tried in the app. A full run against your app is proven by the `GOAL CHECK` it prints.
+
+## Changelog
+
+| Version | Changes |
+|---|---|
+| 2.0.0 | Installs with `npx skills add` and updates itself; runs on any agent; update runs re-record only what the git commits touched, with timestamped screenshot and recording history; API keys the agent never sees, with T3 Code's secret card; fresh-context critics and a resumable ledger (from cook); six gated stages with two screenshot review rounds; localhost or production; parallel work under a CPU and memory guard; live growthacker.id example |
+| 1.0.0 | First release: annotated takes with agent-browser, step scripts, captions, guides, coverage matrix, narration mux, GOAL CHECK |
 
 ## Credits
 
